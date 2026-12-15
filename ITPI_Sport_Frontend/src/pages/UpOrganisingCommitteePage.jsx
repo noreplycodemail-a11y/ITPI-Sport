@@ -58,16 +58,16 @@ const LEADERSHIP_ROSTER = [
 
 const COMMITTEE_MEMBERS = [
   { name: 'Anshu Singh', initials: 'AS', image: anshuSinghImg },
-  { name: 'Sandeep Negi', initials: 'SN', image: sandeepNegiImg, imageScale: 1.12, imagePosition: 'center' },
+  { name: 'Sandeep Negi', initials: 'SN', image: sandeepNegiImg },
   { name: 'Hitesh Kumar', initials: 'HK', image: hiteshKumarImg },
   { name: 'Alok Verma', initials: 'AV', image: alokVermaImg },
   { name: 'Manoj Kumar Yadav', initials: 'MY', image: manojYadavImg },
   { name: 'Vijay Singh', initials: 'VS', image: vijaySinghImg },
   { name: 'Prof. Sumit Wadhera', initials: 'SW', image: sumitWadheraImg },
-  { name: 'Varsha Singh', initials: 'VS', image: varshaImg, imageScale: 1.5 },
+  { name: 'Varsha Singh', initials: 'VS', image: varshaImg },
   { name: 'Rajesh Pandey', initials: 'RP', image: rajeshPandeyImg },
   { name: 'Vinay Vishwakarma', initials: 'VV', image: vinayVishwakarmaImg },
-  { name: 'Radha Krishan', initials: 'RK', image: radhaKrishanImg, imageScale: 0.94, imageFit: 'contain' },
+  { name: 'Radha Krishan', initials: 'RK', image: radhaKrishanImg },
   { name: 'Mayank Singh', initials: 'MS', image: mayankSinghImg },
   { name: 'Vaibhav Prateek Srivastava', initials: 'VS', image: vaibhavImg },
   { name: 'Arbab Ahamad', initials: 'AA', image: arbabAhamadImg },
@@ -81,7 +81,7 @@ function PortraitAvatar({
   initials,
   size = 'md',
   imageScale = 1,
-  imagePosition = 'top',
+  imagePosition = 'center',
   imageFit = 'cover',
 }) {
   const sizeClass =

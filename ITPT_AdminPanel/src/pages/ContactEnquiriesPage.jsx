@@ -5,6 +5,13 @@ import {
 } from 'lucide-react';
 
 // Inline sample enquiries
+// const [INITIAL_ENQUIRIES, setINITIAL_ENQUIRIES] = useState([])
+// useEffect(()=>{
+//   const fetch = async () => {
+//     setINITIAL_ENQUIRIES(await contact())
+//   }
+// })
+// const INITIAL_ENQUIRIES = contact()
 const INITIAL_ENQUIRIES = [
   {
     id: 'TKT-001',

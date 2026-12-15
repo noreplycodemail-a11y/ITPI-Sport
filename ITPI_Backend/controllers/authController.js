@@ -176,7 +176,7 @@ const loginAdmin = async (req, res) => {
     if (!isDbConnected) {
       return res.status(503).json({
         success: false,
-        message: "Database connection unavailable. Please check MongoDB connection.",
+        message: "Database connection unavailable.",
       });
     }
 
