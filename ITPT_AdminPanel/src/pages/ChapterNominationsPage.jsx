@@ -4,14 +4,89 @@ import {
   Eye, Phone, Mail, Building, Users, BedDouble, 
   Trophy, Trash2, X
 } from 'lucide-react';
-import { useRegistrations } from '../context/RegistrationsContext';
-import { SPORTS_MAP } from '../data/adminMockData';
+
+// Local sports map (no adminMockData dependency)
+const SPORTS_MAP = {
+  'cricket': 'Cricket',
+  'football': 'Football',
+  'badminton': 'Badminton',
+  'table-tennis': 'Table Tennis',
+  'athletics': 'Athletics',
+  'chess': 'Chess',
+  'volleyball': 'Volleyball',
+  'basketball': 'Basketball',
+  'kabaddi': 'Kabaddi',
+  'swimming': 'Swimming',
+};
+
+// Inline data (no mock data file)
+const INITIAL_CHAPTER_DATA = [
+  {
+    id: 'CH-001',
+    type: 'chapter',
+    chapter: 'Uttar Pradesh Chapter',
+    chapterCode: 'UP-01',
+    managerName: 'Ramesh Kumar Singh',
+    itpiNumber: 'ITPI/UP/2045',
+    mobile: '+91 98765 43210',
+    email: 'up.chapter@itpi.org.in',
+    squadSize: 24,
+    selectedSports: ['cricket', 'badminton', 'athletics'],
+    accommodation: 'yes',
+    submissionDate: '2025-01-12',
+  },
+  {
+    id: 'CH-002',
+    type: 'chapter',
+    chapter: 'Maharashtra Chapter',
+    chapterCode: 'MH-02',
+    managerName: 'Priya Deshmukh',
+    itpiNumber: 'ITPI/MH/3102',
+    mobile: '+91 98230 11223',
+    email: 'maharashtra@itpi.org.in',
+    squadSize: 18,
+    selectedSports: ['football', 'table-tennis', 'chess'],
+    accommodation: 'yes',
+    submissionDate: '2025-01-14',
+  },
+  {
+    id: 'CH-003',
+    type: 'chapter',
+    chapter: 'Karnataka Chapter',
+    chapterCode: 'KA-03',
+    managerName: 'Suresh Nair',
+    itpiNumber: 'ITPI/KA/1876',
+    mobile: '+91 99001 55667',
+    email: 'karnataka@itpi.org.in',
+    squadSize: 12,
+    selectedSports: ['badminton', 'volleyball'],
+    accommodation: 'no',
+    submissionDate: '2025-01-15',
+  },
+  {
+    id: 'CH-004',
+    type: 'chapter',
+    chapter: 'Tamil Nadu Chapter',
+    chapterCode: 'TN-04',
+    managerName: 'Lakshmi Narayanan',
+    itpiNumber: 'ITPI/TN/4221',
+    mobile: '+91 94440 77889',
+    email: 'tamilnadu@itpi.org.in',
+    squadSize: 20,
+    selectedSports: ['cricket', 'kabaddi', 'athletics'],
+    accommodation: 'yes',
+    submissionDate: '2025-01-16',
+  },
+];
 
 export default function ChapterNominationsPage() {
-  const { registrations, stats, deleteRegistration } = useRegistrations();
-
+  const [registrations, setRegistrations] = useState(INITIAL_CHAPTER_DATA);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChapter, setSelectedChapter] = useState(null);
+
+  const deleteRegistration = (id) => {
+    setRegistrations((prev) => prev.filter((r) => r.id !== id));
+  };
 
   // Filter only Chapter Nominations
   const chapterRegistrations = registrations.filter(r => r.type === 'chapter');
@@ -69,6 +144,10 @@ export default function ChapterNominationsPage() {
     document.body.removeChild(link);
   };
 
+  // Derived stats from local data
+  const stats = {
+    chapters: new Set(chapterRegistrations.map(r => r.chapter)).size,
+  };
   const hotelStayCount = chapterRegistrations.filter(r => r.accommodation === 'yes').length;
   const totalSquadAthletes = chapterRegistrations.reduce((acc, r) => acc + (parseInt(r.squadSize) || 0), 0);
 
@@ -95,7 +174,7 @@ export default function ChapterNominationsPage() {
         </button>
       </div>
 
-      {/* KPI Stats Bar - No Status/Review Fluff */}
+      {/* KPI Stats Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs border-l-4 border-l-[#0f3d8c] flex items-center justify-between">
           <div>
@@ -149,7 +228,7 @@ export default function ChapterNominationsPage() {
         </div>
       </div>
 
-      {/* Clean Chapter Nominations Table - Pure Form Data */}
+      {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -174,13 +253,11 @@ export default function ChapterNominationsPage() {
               ) : (
                 filteredList.map((chapter) => (
                   <tr key={chapter.id} className="hover:bg-slate-50 transition-colors">
-                    {/* Ref */}
                     <td className="py-3.5 px-4 font-mono font-bold text-[#0f3d8c]">
                       {chapter.id}
                       <span className="block text-[10px] text-slate-400 font-sans font-normal mt-0.5">{chapter.submissionDate}</span>
                     </td>
 
-                    {/* Regional Chapter */}
                     <td className="py-3.5 px-4 font-medium text-slate-900">
                       <div className="font-bold text-sm text-slate-900">{chapter.chapter}</div>
                       <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">
@@ -188,7 +265,6 @@ export default function ChapterNominationsPage() {
                       </span>
                     </td>
 
-                    {/* Manager / Secretary */}
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-800">{chapter.managerName}</div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -198,12 +274,10 @@ export default function ChapterNominationsPage() {
                       </div>
                     </td>
 
-                    {/* Squad */}
                     <td className="py-3.5 px-4 text-center font-serif font-black text-slate-800 text-sm">
                       {chapter.squadSize}
                     </td>
 
-                    {/* Sports */}
                     <td className="py-3.5 px-4">
                       <div className="flex flex-wrap gap-1 max-w-xs">
                         {(chapter.selectedSports || []).map((sport) => (
@@ -214,7 +288,6 @@ export default function ChapterNominationsPage() {
                       </div>
                     </td>
 
-                    {/* Stay */}
                     <td className="py-3.5 px-4 text-center">
                       <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         chapter.accommodation === 'yes'
@@ -225,13 +298,12 @@ export default function ChapterNominationsPage() {
                       </span>
                     </td>
 
-                    {/* Actions */}
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => setSelectedChapter(chapter)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold transition-colors cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.9 text-[#0f3d8c]" />
+                        <Eye className="w-3.5 h-3.5 text-[#0f3d8c]" />
                         <span>View</span>
                       </button>
                     </td>
@@ -243,11 +315,10 @@ export default function ChapterNominationsPage() {
         </div>
       </div>
 
-      {/* Clean Dossier Modal - Pure Form Details (No Status Action) */}
+      {/* Modal */}
       {selectedChapter && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl relative">
-            {/* Modal Header */}
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/80">
               <div>
                 <div className="flex items-center gap-2">
@@ -272,9 +343,7 @@ export default function ChapterNominationsPage() {
               </button>
             </div>
 
-            {/* Modal Body: Exact Frontend Fields */}
             <div className="p-6 space-y-4 text-xs">
-              {/* Manager & Contact */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-slate-400 block text-[10px] font-bold uppercase">Chapter Secretary / Manager</span>
@@ -301,7 +370,6 @@ export default function ChapterNominationsPage() {
                 </div>
               </div>
 
-              {/* Squad Size & Stay */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-slate-400 block text-[10px] font-bold uppercase">Expected Squad Size</span>
@@ -318,7 +386,6 @@ export default function ChapterNominationsPage() {
                 </div>
               </div>
 
-              {/* Nominated Disciplines */}
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                 <span className="text-slate-400 block text-[10px] font-bold uppercase mb-1.5">
                   Nominated Sports Disciplines ({selectedChapter.selectedSports?.length || 0})
@@ -333,7 +400,6 @@ export default function ChapterNominationsPage() {
               </div>
             </div>
 
-            {/* Modal Footer */}
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {

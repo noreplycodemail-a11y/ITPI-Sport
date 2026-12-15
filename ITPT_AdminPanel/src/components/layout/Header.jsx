@@ -1,9 +1,20 @@
 import React from 'react';
 import { Menu, ExternalLink } from 'lucide-react';
-import { useAdminAuth } from '../../context/AdminAuthContext';
+import { getUser } from '../../api/auth';
 
 export default function Header({ onToggleSidebar }) {
-  const { currentUser } = useAdminAuth();
+  const currentUser = getUser();
+
+  const initials = currentUser?.avatar ||
+    (currentUser?.name
+      ? currentUser.name
+          .split(' ')
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((n) => n[0])
+          .join('')
+          .toUpperCase()
+      : 'AD');
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-8 bg-white border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
@@ -30,7 +41,6 @@ export default function Header({ onToggleSidebar }) {
 
       {/* Right side: Quick Links, Profile */}
       <div className="flex items-center gap-3">
-        {/* Main website link */}
         <a
           href="https://itpi-sports-frontend-fodq.vercel.app/"
           target="_blank"
@@ -41,19 +51,9 @@ export default function Header({ onToggleSidebar }) {
           <ExternalLink className="w-3.5 h-3.5 text-[#0f3d8c]" />
         </a>
 
-        {/* User Mini Profile with Dual Blue/Red Accent */}
         <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#0f3d8c] to-[#b70d2b] flex items-center justify-center font-bold text-white text-xs shadow-sm">
-            {currentUser?.avatar ||
-              (currentUser?.name
-                ? currentUser.name
-                    .split(' ')
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((n) => n[0])
-                    .join('')
-                    .toUpperCase()
-                : 'AD')}
+            {initials}
           </div>
           <div className="hidden sm:block text-left">
             <p className="text-xs font-bold text-slate-800 leading-none">
