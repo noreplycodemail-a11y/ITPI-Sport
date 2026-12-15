@@ -1,59 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MessageSquare, Search, Download, Trash2, Eye,
   Phone, Mail, Filter, ChevronDown, X
 } from 'lucide-react';
+import { fetchEnquiries, removeEnquiry } from '../api/contanct.api';
 
-// Inline sample enquiries
-// const [INITIAL_ENQUIRIES, setINITIAL_ENQUIRIES] = useState([])
-// useEffect(()=>{
-//   const fetch = async () => {
-//     setINITIAL_ENQUIRIES(await contact())
-//   }
-// })
-// const INITIAL_ENQUIRIES = contact()
-const INITIAL_ENQUIRIES = [
-  {
-    id: 'TKT-001',
-    ticketNo: 'TKT-001',
-    fullName: 'Rahul Mehta',
-    email: 'rahul.mehta@example.com',
-    phone: '+91 98765 20001',
-    queryTopic: 'Registration Help',
-    message: 'I am unable to complete my team registration. The payment page keeps timing out. Please guide.',
-    date: '2025-01-12',
-  },
-  {
-    id: 'TKT-002',
-    ticketNo: 'TKT-002',
-    fullName: 'Anita Desai',
-    email: 'anita.desai@example.com',
-    phone: '+91 98765 20002',
-    queryTopic: 'Accommodation & Hotel Bookings',
-    message: 'We need 4 twin-sharing rooms for our Karnataka squad from 18th to 21st. Is breakfast included?',
-    date: '2025-01-13',
-  },
-  {
-    id: 'TKT-003',
-    ticketNo: 'TKT-003',
-    fullName: 'Vikram Rao',
-    email: 'vikram.rao@example.com',
-    phone: '',
-    queryTopic: 'Sports Rules & Discipline Regulations',
-    message: 'Please clarify the age eligibility criteria for the athletics under-25 category.',
-    date: '2025-01-14',
-  },
-  {
-    id: 'TKT-004',
-    ticketNo: 'TKT-004',
-    fullName: 'Sunita Kulkarni',
-    email: 'sunita.k@example.com',
-    phone: '+91 98765 20004',
-    queryTopic: 'Sponsorship & Exhibition Stalls',
-    message: 'Our company is interested in a 3x3 exhibition stall. Kindly share the sponsorship brochure.',
-    date: '2025-01-15',
-  },
-];
+const formatDate = (value) => {
+  if (!value) return 'N/A';
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 const FRONTEND_TOPICS = [
   'All Categories',
@@ -76,13 +35,35 @@ const normalizeTopic = (topic) => {
 };
 
 export default function ContactEnquiriesPage() {
-  const [enquiries, setEnquiries] = useState(INITIAL_ENQUIRIES);
+  const [enquiries, setEnquiries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All Categories');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
-  const deleteEnquiry = (id) => {
-    setEnquiries((prev) => prev.filter((e) => (e.id || e.ticketNo) !== id));
+  useEffect(() => {
+    const loadEnquiries = async () => {
+      try {
+        setLoading(true);
+        const list = await fetchEnquiries();
+        setEnquiries(list);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to load enquiries');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadEnquiries();
+  }, []);
+
+  const deleteEnquiry = async (id) => {
+    try {
+      await removeEnquiry(id);
+      setEnquiries((prev) => prev.filter((e) => e._id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete enquiry');
+    }
   };
 
   const totalInquiries = enquiries.length;
@@ -96,25 +77,24 @@ export default function ContactEnquiriesPage() {
     }
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return [item.fullName, item.email, item.phone, item.ticketNo, item.id, item.queryTopic, item.message]
+    return [item.fullName, item.email, item.phone, item.queryTopic, item.message]
       .some((f) => (f || '').toLowerCase().includes(q));
   });
 
   // CSV export
   const handleExportCSV = () => {
     const headers = [
-      'Reference Ticket No', 'Full Name', 'Email Address',
-      'WhatsApp / Mobile No.', 'Subject / Inquiry Category',
-      'Your Message', 'Submission Date'
+      'Sr. No.', 'Full Name', 'Email Address', 'WhatsApp / Mobile No.',
+      'Subject / Inquiry Category', 'Your Message', 'Submission Date'
     ];
-    const rows = filteredEnquiries.map((e) => [
-      e.ticketNo || e.id,
+    const rows = filteredEnquiries.map((e, idx) => [
+      idx + 1,
       `"${e.fullName}"`,
       e.email,
       e.phone || 'N/A',
       `"${normalizeTopic(e.queryTopic)}"`,
       `"${(e.message || '').replace(/"/g, '""')}"`,
-      e.date,
+      formatDate(e.createdAt),
     ]);
     const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const link = document.createElement('a');
@@ -130,9 +110,7 @@ export default function ContactEnquiriesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-100/70 border border-red-200 text-[#b70d2b] text-[10px] font-bold uppercase tracking-wider mb-1.5">
-            <span>Direct Secretariat Inquiry Form Submissions</span>
-          </div>
+          
           <h1 className="font-serif text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
             <MessageSquare className="w-6 h-6 text-[#0f3d8c]" />
             <span>Contact &amp; Assistance Inquiries</span>
@@ -235,13 +213,20 @@ export default function ContactEnquiriesPage() {
         )}
       </div>
 
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold">TICKET NO &amp; DATE</th>
+                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+                <th className="py-3.5 px-4 font-bold">DATE</th>
                 <th className="py-3.5 px-4 font-bold">APPLICANT PARTICULARS</th>
                 <th className="py-3.5 px-4 font-bold">INQUIRY TOPIC</th>
                 <th className="py-3.5 px-4 font-bold">MESSAGE PREVIEW</th>
@@ -249,18 +234,27 @@ export default function ContactEnquiriesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredEnquiries.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan="5" className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
+                    Loading inquiries...
+                  </td>
+                </tr>
+              ) : filteredEnquiries.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
                     No contact inquiries found matching the filters.
                   </td>
                 </tr>
               ) : (
-                filteredEnquiries.map((item) => (
-                  <tr key={item.ticketNo || item.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#0f3d8c]">
-                      {item.ticketNo || item.id}
-                      <span className="block text-[10px] text-slate-400 font-sans font-normal mt-0.5">{item.date}</span>
+                filteredEnquiries.map((item, idx) => (
+                  <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
+                      {idx + 1}
+                    </td>
+
+                    <td className="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
+                      {formatDate(item.createdAt)}
                     </td>
 
                     <td className="py-3.5 px-4">
@@ -312,17 +306,14 @@ export default function ContactEnquiriesPage() {
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/80">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-[#0f3d8c] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    Ticket: {selectedEnquiry.ticketNo || selectedEnquiry.id}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0f3d8c] border border-blue-200">
                     Direct Inquiry Form
                   </span>
                 </div>
                 <h2 className="font-serif text-2xl font-bold text-slate-900 mt-2">
                   {selectedEnquiry.fullName}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Submitted on {selectedEnquiry.date}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Submitted on {formatDate(selectedEnquiry.createdAt)}</p>
               </div>
               <button
                 onClick={() => setSelectedEnquiry(null)}
@@ -376,7 +367,7 @@ export default function ContactEnquiriesPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {
-                  deleteEnquiry(selectedEnquiry.id || selectedEnquiry.ticketNo);
+                  deleteEnquiry(selectedEnquiry._id);
                   setSelectedEnquiry(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"

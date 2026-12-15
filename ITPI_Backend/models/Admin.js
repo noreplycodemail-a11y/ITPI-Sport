@@ -1,5 +1,5 @@
-const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 
 const BCRYPT_HASH_REGEX = /^\$2[aby]\$\d{2}\$/;
 
@@ -57,4 +57,4 @@ adminSchema.methods.hasHashedPassword = function () {
   return Boolean(this.password && BCRYPT_HASH_REGEX.test(this.password));
 };
 
-module.exports = mongoose.model("Admin", adminSchema);
+export default mongoose.model("Admin", adminSchema);

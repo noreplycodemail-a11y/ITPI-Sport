@@ -1,12 +1,26 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Camera, Filter, X, ChevronLeft, ChevronRight, 
-  Maximize2, Share2, Download, Calendar, MapPin, 
-  Trophy, Users, Heart, ArrowRight
+import { createPortal } from 'react-dom';
+import {
+  Camera, X, ChevronLeft, ChevronRight,
+  Maximize2, Trophy, Heart
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-// Import All High-Resolution Event & Gallery Assets
+// Real event & tournament gallery assets (WebP)
+import galleryTrophiesDelegates from '../assets/gallery/gallery_trophies_delegates.webp';
+import galleryWomenContingentOpening from '../assets/gallery/gallery_women_contingent_opening.webp';
+import galleryConferenceStageLaunch from '../assets/gallery/gallery_conference_stage_launch.webp';
+import galleryWomenCricketMatch from '../assets/gallery/gallery_women_cricket_match.webp';
+import galleryTugOfWarTeam from '../assets/gallery/gallery_tug_of_war_team.webp';
+import galleryCricketPlayersGroup from '../assets/gallery/gallery_cricket_players_group.webp';
+import galleryCricketSquadStadium from '../assets/gallery/gallery_cricket_squad_stadium.webp';
+import galleryCarromMatch from '../assets/gallery/gallery_carrom_match.webp';
+import galleryChessGroupMatch from '../assets/gallery/gallery_chess_group_match.webp';
+import galleryBallroomDelegates from '../assets/gallery/gallery_ballroom_delegates.webp';
+import galleryChessDuel from '../assets/gallery/gallery_chess_duel.webp';
+import galleryStadiumMegaGroup from '../assets/gallery/gallery_stadium_mega_group.webp';
+
+// Lucknow, Cultural, Ceremonies & Sports gallery assets (WebP)
 import galleryOpeningCeremony from '../assets/images/gallery_opening_ceremony.webp';
 import galleryCricketAction from '../assets/images/gallery_cricket_action.webp';
 import galleryAwardGala from '../assets/images/gallery_award_gala.webp';
@@ -15,7 +29,6 @@ import blogUrbanSports from '../assets/images/blog_urban_sports.webp';
 import blogMascotStory from '../assets/images/blog_mascot_story.webp';
 import blogLucknowDelegates from '../assets/images/blog_lucknow_delegates.webp';
 import lucknowLandmarksBanner from '../assets/images/lucknow_landmarks_banner.webp';
-import posterMascot from '../assets/images/poster_mascot.webp';
 import lucknowChikankari from '../assets/images/lucknow_chikankari.webp';
 import sportBadminton from '../assets/images/sport_badminton.webp';
 import sportTableTennis from '../assets/images/sport_table_tennis.webp';
@@ -34,175 +47,345 @@ const CATEGORIES = [
 const GALLERY_ITEMS = [
   {
     id: 1,
+    title: 'All Participating Teams & Chapters Mega Group',
+    category: 'ceremonies',
+    categoryLabel: 'Ceremonies & Awards',
+    src: galleryStadiumMegaGroup,
+    wide: false,
+    date: 'ITPI Sports Meet Gallery',
+    location: 'Dr. Akhilesh Das Gupta Stadium, Lucknow',
+    desc: 'Participating players, team captains, and urban planners celebrating fellowship on the stadium turf.',
+    highlight: 'Team Fellowship'
+  },
+  {
+    id: 2,
+    title: 'Grand Opening Parade & Women’s Contingent Cheer',
+    category: 'ceremonies',
+    categoryLabel: 'Ceremonies & Awards',
+    src: galleryWomenContingentOpening,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Opening Ceremony',
+    location: 'Main Stadium Ground, Lucknow',
+    desc: 'Women’s team players and ceremonial squad cheering ahead of the opening fixtures.',
+    highlight: 'Opening Ceremony'
+  },
+  {
+    id: 3,
+    title: 'Women’s Cricket Championship Match on Turf',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryWomenCricketMatch,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Tournament Day',
+    location: 'Cricket Stadium Ground, Lucknow',
+    desc: 'Women’s cricket teams competing in high-spirited league play on the stadium turf.',
+    highlight: 'Cricket (Women)'
+  },
+  {
+    id: 4,
+    title: 'Cricket Squad Ready at Stadium Pavilion',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryCricketSquadStadium,
+    wide: false,
+    width: 1080,
+    height: 810,
+    date: 'Tournament Day',
+    location: 'Dr. Akhilesh Das Gupta Stadium',
+    desc: 'Padded-up batters and team squad preparing beside the boundary rope.',
+    highlight: 'Cricket (Men)'
+  },
+  {
+    id: 5,
+    title: 'Championship Trophy Presentation & Delegates',
+    category: 'ceremonies',
+    categoryLabel: 'Ceremonies & Awards',
+    src: galleryTrophiesDelegates,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Awards & Briefing',
+    location: 'Championship Banquet Hall',
+    desc: 'Organising committee dignitaries and team leaders gathered around the official championship trophies.',
+    highlight: 'Trophy Showcase'
+  },
+  {
+    id: 6,
+    title: 'Indoor Carrom Championship Match',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryCarromMatch,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Indoor Games',
+    location: 'Indoor Sports Complex',
+    desc: 'ITPI delegates engaged in focused doubles carrom play during the indoor tournament.',
+    highlight: 'Carrom'
+  },
+  {
+    id: 7,
+    title: 'Tug of War & Field Players Group Huddle',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryTugOfWarTeam,
+    wide: false,
+    width: 1080,
+    height: 810,
+    date: 'Field Events',
+    location: 'Stadium Athletics Ground',
+    desc: 'Players from participating squads gathering together beside the tug-of-war rope between fixtures.',
+    highlight: 'Field Fellowship'
+  },
+  {
+    id: 8,
+    title: 'Festival Stage Inauguration & Poster Launch',
+    category: 'ceremonies',
+    categoryLabel: 'Ceremonies & Awards',
+    src: galleryConferenceStageLaunch,
+    wide: false,
+    width: 1024,
+    height: 684,
+    date: 'Inaugural Evening',
+    location: 'Convention Banquet Hall, Lucknow',
+    desc: 'Dignitaries unveiling the official event brochure and poster on stage with sparklers.',
+    highlight: 'Stage Launch'
+  },
+  {
+    id: 9,
+    title: 'Rapid Chess Group Match & Spectators',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryChessGroupMatch,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Mind Games',
+    location: 'Indoor Chess Pavilion',
+    desc: 'Players and attendees gathered around the chessboard during competitive round play.',
+    highlight: 'Chess'
+  },
+  {
+    id: 10,
+    title: 'Cricket Captains & Team Lineup on Field',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryCricketPlayersGroup,
+    wide: false,
+    width: 1080,
+    height: 810,
+    date: 'Match Day',
+    location: 'Main Cricket Ground',
+    desc: 'Team representatives and players posing together on the field before toss.',
+    highlight: 'Squad Lineup'
+  },
+  {
+    id: 11,
+    title: 'Head-to-Head Rapid Chess Encounter',
+    category: 'sports',
+    categoryLabel: 'Sports & Matches',
+    src: galleryChessDuel,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Mind Games',
+    location: 'Indoor Chess Pavilion',
+    desc: 'Intense one-on-one chess duel contested with digital tournament clock.',
+    highlight: 'Rapid Chess'
+  },
+  {
+    id: 12,
+    title: 'Grand Ballroom Delegates & Planners Assembly',
+    category: 'ceremonies',
+    categoryLabel: 'Ceremonies & Awards',
+    src: galleryBallroomDelegates,
+    wide: false,
+    width: 1024,
+    height: 684,
+    date: 'Gala Evening',
+    location: 'Lucknow Convention Ballroom',
+    desc: 'Full delegation group portrait in the convention ballroom celebrating unity and sportsmanship.',
+    highlight: 'Delegates Assembly'
+  },
+  {
+    id: 13,
     title: 'Grand Opening Ceremony & Parade of Nations',
     category: 'ceremonies',
     categoryLabel: 'Ceremonies & Awards',
     src: galleryOpeningCeremony,
+    wide: false,
     date: '8th January 2027',
     location: 'Multi-Sport Stadium, Lucknow',
-    desc: 'Athletes and urban planners representing all 16 state chapters marching with official state banners and Indian tricolours past the ceremonial sports flame cauldron.',
+    desc: 'Athletes and urban planners representing all 16 state chapters marching with official state banners past the ceremonial flame cauldron.',
     highlight: 'Opening Ceremony'
   },
   {
-    id: 2,
+    id: 14,
     title: 'High-Stakes 15-Over Cricket Tournament Action',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: galleryCricketAction,
+    wide: false,
     date: '9th January 2027',
     location: 'Cricket Stadium Ground, Lucknow',
     desc: 'Intense batting action in the flagship 15-over white leather ball cricket championship between regional state chapters.',
     highlight: 'Cricket Championship'
   },
   {
-    id: 3,
+    id: 15,
     title: 'Trophy Distribution & Victory Celebrations',
     category: 'ceremonies',
     categoryLabel: 'Ceremonies & Awards',
     src: galleryAwardGala,
+    wide: false,
     date: '10th January 2027',
     location: 'Championship Gala Hall, Lucknow',
-    desc: 'Winning chapter athletes standing on the victory podium proudly lifting gleaming gold trophies and championship medals amidst celebratory showers.',
+    desc: 'Winning chapter athletes standing on the victory podium proudly lifting gleaming gold trophies and medals.',
     highlight: 'Prize Gala'
   },
   {
-    id: 4,
+    id: 16,
     title: 'Royal Awadhi Kathak & Cultural Evening',
     category: 'heritage',
     categoryLabel: 'Lucknow & Culture',
     src: galleryCulturalKathak,
+    wide: false,
     date: '9th January 2027',
     location: 'Heritage Cultural Center, Lucknow',
     desc: 'Enthralling Kathak performance by classical artists accompanied by tabla and sitar, celebrating Lucknow’s royal Nawabi heritage.',
     highlight: 'Awadhi Culture'
   },
   {
-    id: 5,
+    id: 17,
     title: 'Active Cities Master Planning Collaboration',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: blogUrbanSports,
+    wide: false,
     date: '8th January 2027',
     location: 'Sports Convention Pavilion, Lucknow',
-    desc: 'Town planners and architects reviewing sports city blueprints and active community master plans in an inspiring outdoor session.',
+    desc: 'Town planners and architects reviewing sports city blueprints and active community master plans.',
     highlight: 'Urban Planning'
   },
   {
-    id: 6,
+    id: 18,
     title: 'Planveer Mascot with Lucknow Heritage Skyline',
     category: 'heritage',
     categoryLabel: 'Lucknow & Culture',
     src: blogMascotStory,
+    wide: false,
     date: 'Official Mascot Art',
     location: 'Host City Mascot Studio',
-    desc: 'The official mascot Planveer holding the athletic relay torch and town-planning blueprint scroll against Lucknow’s illuminated sunset monuments.',
+    desc: 'The official mascot Planveer holding the athletic relay torch and town-planning blueprint scroll against Lucknow’s sunset monuments.',
     highlight: 'Official Mascot'
   },
   {
-    id: 7,
+    id: 19,
     title: 'Evening Heritage Walk along Rumi Darwaza',
     category: 'heritage',
     categoryLabel: 'Lucknow & Culture',
     src: lucknowLandmarksBanner,
+    wide: false,
     date: '8th January 2027',
     location: 'Old Lucknow Heritage Corridor',
-    desc: 'Visiting state delegates experiencing the magnificent architectural grandeur of Rumi Darwaza, Bara Imambara, and the historic Clock Tower.',
+    desc: 'Visiting state delegates experiencing the architectural grandeur of Rumi Darwaza, Bara Imambara, and the Clock Tower.',
     highlight: 'Heritage Walk'
   },
-  // {
-  //   id: 8,
-  //   title: 'Planveer Mascot: The Urban Planner Athlete',
-  //   category: 'ceremonies',
-  //   categoryLabel: 'Ceremonies & Awards',
-  //   src: posterMascot,
-  //   date: 'Official Identity',
-  //   location: 'ITPI UP Regional Chapter',
-  //   desc: 'Official 3D character portrait of Planveer in team uniform with peacock crest, golf club, chess king, and badminton racket.',
-  //   highlight: 'Mascot Identity'
-  // },
   {
-    id: 9,
+    id: 20,
     title: 'Delegates Camaraderie along Gomti Riverfront',
     category: 'heritage',
     categoryLabel: 'Lucknow & Culture',
     src: blogLucknowDelegates,
+    wide: false,
     date: '9th January 2027',
     location: 'Gomti Riverfront Promenade',
-    desc: 'Delegates from diverse regional chapters walking together in evening light, discussing spatial planning and celebrating fellowship.',
+    desc: 'Delegates from diverse regional chapters walking together in evening light, celebrating fellowship.',
     highlight: 'Delegate Fellowship'
   },
   {
-    id: 10,
+    id: 21,
     title: 'Intense Rallies on Wooden Badminton Courts',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: sportBadminton,
+    wide: false,
     date: '9th January 2027',
     location: 'Indoor Badminton Hall, Lucknow',
     desc: 'High-speed singles and doubles badminton matches played under BWF standards on professional wooden courts.',
     highlight: 'Badminton Championship'
   },
   {
-    id: 11,
+    id: 22,
     title: 'Fast-Paced Table Tennis Tournament',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: sportTableTennis,
+    wide: false,
     date: '8th January 2027',
     location: 'Indoor Sports Complex',
     desc: 'Singles and mixed doubles matches featuring top table tennis players representing participating state chapters.',
     highlight: 'Table Tennis'
   },
   {
-    id: 12,
+    id: 23,
     title: 'Strategic 6-Round Swiss League Chess',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: sportChess,
+    wide: false,
     date: '9th January 2027',
     location: 'Mind Games Pavilion',
     desc: 'Urban planners engaged in intense tactical battles over the 64 squares in the official Rapid Chess tournament.',
     highlight: 'Rapid Chess'
   },
   {
-    id: 13,
+    id: 24,
     title: 'Morning 5K & 10K Gomti Riverfront Marathon',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: sportMarathon,
+    wide: false,
     date: '10th January 2027',
     location: 'Marine Drive & Riverfront Park',
     desc: 'Delegates participating in the refreshing dawn marathon across Lucknow’s green pedestrian riverside corridors.',
     highlight: 'Marathon Run'
   },
   {
-    id: 14,
+    id: 25,
     title: 'State Chapter Tug of War Fellowship',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: sportTugOfWar,
+    wide: false,
     date: '10th January 2027',
     location: 'Open Athletics Field',
     desc: 'Energetic inter-chapter tug-of-war contest bringing planners together in laughter, teamwork, and celebratory cheers.',
     highlight: 'Tug of War'
   },
   {
-    id: 15,
+    id: 26,
     title: 'Centuries-Old Chikankari Craftsmanship',
     category: 'heritage',
     categoryLabel: 'Lucknow & Culture',
     src: lucknowChikankari,
+    wide: false,
     date: 'Cultural Exhibition',
     location: 'Hazratganj Artisan Center',
     desc: 'Master artisans showcasing delicate shadow-work Chikankari hand embroidery, a timeless symbol of Awadhi finesse.',
     highlight: 'Chikankari Art'
   },
   {
-    id: 16,
+    id: 27,
     title: 'Gentlemen’s Golf Championship at Lucknow Golf Club',
     category: 'sports',
     categoryLabel: 'Sports & Matches',
     src: sportGolf,
+    wide: false,
     date: '9th January 2027',
     location: 'Lucknow Golf Club',
     desc: 'Scenic 18-hole golf tournament contested by senior town planners and architects on the historic Lucknow greens.',
@@ -323,28 +506,31 @@ export default function GalleryPage() {
           })}
         </div>
 
-        {/* Gallery Grid - 3 Images per row & Sharp Edges (Zero Border Radius) */}
+        {/* Gallery Grid - Uniform Card Size & Clean Images (Zero Text Overlay) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {filteredItems.map((item, index) => (
-            <div
+            <button
               key={item.id}
+              type="button"
               onClick={() => setActiveImageIndex(index)}
-              className="group relative rounded-none overflow-hidden bg-slate-900 border border-slate-200 shadow-sm hover:shadow-2xl transition-all duration-300 cursor-pointer aspect-[16/11] hover:-translate-y-1.5"
+              aria-label={`Open photo: ${item.title}`}
+              className="group relative w-full rounded-lg overflow-hidden bg-slate-900 border border-slate-200 shadow-sm hover:shadow-2xl transition-all duration-300 cursor-pointer aspect-[16/10] hover:-translate-y-1 text-left"
             >
               <img
                 src={item.src}
                 alt={item.title}
                 loading="lazy"
-                className="w-full h-full object-cover object-center rounded-none group-hover:scale-108 transition-transform duration-500 ease-out"
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover object-[center_22%] group-hover:scale-105 transition-transform duration-500 ease-out"
               />
 
-              {/* Gentle subtle hover overlay with zoom icon only */}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors duration-300 flex items-center justify-center">
+              {/* Subtle hover overlay with zoom icon only (no text) */}
+              <div className="absolute inset-0 z-20 bg-black/0 group-hover:bg-black/30 transition-colors duration-300 flex items-center justify-center">
                 <div className="w-12 h-12 rounded-full bg-white/30 backdrop-blur-md text-white flex items-center justify-center shadow-xl border border-white/40 scale-75 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-300">
                   <Maximize2 className="w-5 h-5" />
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
 
@@ -389,79 +575,64 @@ export default function GalleryPage() {
 
       </div>
 
-      {/* FULLSCREEN LIGHTBOX MODAL - PURE CLEAN IMAGE & BLURRED BACKDROP */}
-      {activeImage && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xl sm:backdrop-blur-2xl p-3 sm:p-8 animate-in fade-in duration-200"
-          onClick={() => setActiveImageIndex(null)}
-        >
-          {/* Top Actions: Download & Close */}
-          <div 
-            className="absolute top-4 right-4 sm:top-6 sm:right-8 flex items-center gap-2.5 z-30 pointer-events-auto"
-            onClick={(e) => e.stopPropagation()}
+      {/* FULLSCREEN LIGHTBOX MODAL - MOUNTED TO BODY ABOVE NAVBAR & PAGE TRANSITIONS */}
+      {activeImage &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 backdrop-blur-xl sm:backdrop-blur-2xl p-3 sm:p-8"
+            onClick={() => setActiveImageIndex(null)}
           >
-            {/* Download button */}
-            <a
-              href={activeImage.src}
-              download={`ITPI_Sports_Meet_${activeImage.id}.webp`}
-              aria-label="Download high resolution image"
-              className="p-2.5 rounded-full bg-white/20 hover:bg-white/35 text-white backdrop-blur-md transition-colors"
-              title="Download image"
-            >
-              <Download className="w-5 h-5" />
-            </a>
-
             {/* Close Button */}
             <button
               type="button"
               onClick={() => setActiveImageIndex(null)}
               aria-label="Close modal"
-              className="p-2.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white shadow-lg transition-colors cursor-pointer"
+              className="absolute top-4 right-4 sm:top-6 sm:right-8 z-30 p-2.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white shadow-lg transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
-          </div>
 
-          {/* Navigation Arrows */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handlePrev();
-            }}
-            aria-label="Previous photo"
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all z-20 cursor-pointer shadow-lg"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
+            {/* Navigation Arrows */}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrev();
+              }}
+              aria-label="Previous photo"
+              className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all z-20 cursor-pointer shadow-lg"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleNext();
-            }}
-            aria-label="Next photo"
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all z-20 cursor-pointer shadow-lg"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleNext();
+              }}
+              aria-label="Next photo"
+              className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all z-20 cursor-pointer shadow-lg"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
 
-          {/* Main Modal - Pure Image (Zero text, cleanly framed) */}
-          <div
-            className="relative max-w-6xl w-full max-h-[90vh] flex items-center justify-center p-2 z-10"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative rounded-none overflow-hidden shadow-2xl border border-white/20 max-h-[85vh] flex items-center justify-center">
-              <img
-                src={activeImage.src}
-                alt={activeImage.title}
-                className="max-h-[85vh] w-auto max-w-full object-contain rounded-none"
-              />
+            {/* Main Modal - Pure Image (Zero text, cleanly framed) */}
+            <div
+              className="relative max-w-6xl w-full max-h-[90vh] flex items-center justify-center p-2 z-10"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative rounded-none overflow-hidden shadow-2xl border border-white/20 max-h-[85vh] flex items-center justify-center bg-black/40">
+                <img
+                  src={activeImage.src}
+                  alt={activeImage.title}
+                  className="max-h-[85vh] w-auto max-w-full object-contain rounded-none"
+                />
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

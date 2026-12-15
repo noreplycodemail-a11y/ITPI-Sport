@@ -1,7 +1,7 @@
-const jwt = require("jsonwebtoken");
-const mongoose = require("mongoose");
-const Admin = require("../models/Admin");
-const { getJwtSecret } = require("../middleware/authMiddleware");
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import Admin from "../models/Admin.js";
+import { getJwtSecret } from "../middleware/authMiddleware.js";
 
 const generateToken = (admin) => {
   return jwt.sign(
@@ -223,7 +223,7 @@ const getAllAdmins = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   registerAdmin,
   loginAdmin,
   getMe,

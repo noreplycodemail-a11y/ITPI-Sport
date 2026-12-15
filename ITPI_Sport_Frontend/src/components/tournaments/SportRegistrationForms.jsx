@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { CONTINGENTS_LIST } from '../../data/eventData';
 import { TOURNAMENTS_LIST } from '../../data/tournamentsData';
-import itpiLogo from '../../assets/images/logo.png';
+import itpiLogo from '../../assets/images/logo.webp';
 
 /**
  * Official Sport Roster Configurations matching the 2nd ITPI National Sports Meet 2027 Brochure Forms

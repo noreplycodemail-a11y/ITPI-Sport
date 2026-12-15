@@ -82,8 +82,11 @@ export default function SportsGridSection() {
                 <img
                   src={SPORT_IMAGES[sport.id]}
                   alt={sport.name}
+                  width={960}
+                  height={536}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                   loading="lazy"
+                  decoding="async"
                 />
                 {/* Subtle bottom shadow only for title readability */}
                 <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />

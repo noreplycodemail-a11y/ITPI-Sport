@@ -103,6 +103,10 @@ export default function LeadershipMessagesSection() {
                         <img
                           src={leader.photo}
                           alt={leader.name}
+                          width={112}
+                          height={112}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                         />
                       </div>

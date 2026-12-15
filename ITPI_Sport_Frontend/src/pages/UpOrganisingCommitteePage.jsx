@@ -12,25 +12,25 @@ import heroBanner from '../assets/images/lucknow_landmarks_banner.webp';
 import HeritageCtaSection from '../components/common/HeritageCtaSection';
 
 // Images directly from ITPI Org commitee folder
-import rajKumarUdayanImg from '../assets/ITPI Org commitee/Raj Kumar Udayan (Co-convener.jpg';
-import sanjeevKashyapImg from '../assets/ITPI Org commitee/Sanjeev Kashyap.jpg';
-import deveshManiTripathiImg from '../assets/ITPI Org commitee/Devesh Mani Tripathi.jpg';
-import vaibhavImg from '../assets/ITPI Org commitee/Vaibhav Prateek Srivastava.jpg';
-import anshuSinghImg from '../assets/ITPI Org commitee/Anshu Singh.jpg';
+import rajKumarUdayanImg from '../assets/ITPI Org commitee/Raj Kumar Udayan (Co-convener.webp';
+import sanjeevKashyapImg from '../assets/ITPI Org commitee/Sanjeev Kashyap.webp';
+import deveshManiTripathiImg from '../assets/ITPI Org commitee/Devesh Mani Tripathi.webp';
+import vaibhavImg from '../assets/ITPI Org commitee/Vaibhav Prateek Srivastava.webp';
+import anshuSinghImg from '../assets/ITPI Org commitee/Anshu Singh.webp';
 import sandeepNegiImg from '../assets/ITPI Org commitee/Sandeep Negi.webp';
-import mayankSinghImg from '../assets/ITPI Org commitee/Mayank Singh.jpg';
-import radhaKrishanImg from '../assets/ITPI Org commitee/Radha Krishan.jpg';
-import hiteshKumarImg from '../assets/ITPI Org commitee/Hitesh Kumar.jpg';
-import manojYadavImg from '../assets/ITPI Org commitee/Manoj Kumar Yadav.jpg';
+import mayankSinghImg from '../assets/ITPI Org commitee/Mayank Singh.webp';
+import radhaKrishanImg from '../assets/ITPI Org commitee/Radha Krishan.webp';
+import hiteshKumarImg from '../assets/ITPI Org commitee/Hitesh Kumar.webp';
+import manojYadavImg from '../assets/ITPI Org commitee/Manoj Kumar Yadav.webp';
 import vijaySinghImg from '../assets/ITPI Org commitee/Vijay Singh.webp';
-import varshaImg from '../assets/ITPI Org commitee/Varsha.jpg';
-import alokVermaImg from '../assets/ITPI Org commitee/Alok Verma.jpg';
-import vinayVishwakarmaImg from '../assets/ITPI Org commitee/Vinay Vishwakarma.jpg';
-import ghanshyamYadavImg from '../assets/ITPI Org commitee/Ghanshyam Yadav.jpg';
-import sumitWadheraImg from '../assets/ITPI Org commitee/Prof Sumit wadhera.jpg';
+import varshaImg from '../assets/ITPI Org commitee/Varsha.webp';
+import alokVermaImg from '../assets/ITPI Org commitee/Alok Verma.webp';
+import vinayVishwakarmaImg from '../assets/ITPI Org commitee/Vinay Vishwakarma.webp';
+import ghanshyamYadavImg from '../assets/ITPI Org commitee/Ghanshyam Yadav.webp';
+import sumitWadheraImg from '../assets/ITPI Org commitee/Prof Sumit wadhera.webp';
 import arbabAhamadImg from '../assets/ITPI Org commitee/Arbab Ahamad.webp';
-import rajarshiImg from '../assets/ITPI Org commitee/Rajarshi.jpg';
-import rajeshPandeyImg from '../assets/ITPI Org commitee/Rajesh Pandey.jpg';
+import rajarshiImg from '../assets/ITPI Org commitee/Rajarshi.webp';
+import rajeshPandeyImg from '../assets/ITPI Org commitee/Rajesh Pandey.webp';
 
 const LEADERSHIP_ROSTER = [
   {
@@ -98,7 +98,10 @@ function PortraitAvatar({
           <img
             src={image}
             alt={name}
+            width={128}
+            height={128}
             loading="lazy"
+            decoding="async"
             className={`w-full h-full object-cover rounded-full transition-transform duration-300 ${
               imageScale === 1 ? 'group-hover:scale-105' : ''
             }`}
@@ -182,7 +185,7 @@ export default function UpOrganisingCommitteePage() {
           COMMITTEE DIRECTORY BOARD (MATCHING NATIONAL COMMITTEE STYLE)
       ======================================================== */}
       <section className="py-6 sm:py-10">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-[#FCFBF7] rounded-xl border-2 border-slate-300/80 shadow-2xl p-6 sm:p-10 lg:p-12 space-y-8">
             {/* Top Crimson Pill Header */}
             <div className="text-center">

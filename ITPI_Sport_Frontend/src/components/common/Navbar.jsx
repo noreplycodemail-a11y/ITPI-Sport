@@ -26,7 +26,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { LUCKNOW_MAP_URL } from "../../constants/contactLinks";
-import logo from "../../assets/images/logo.png";
+import logo from "../../assets/images/logo.webp";
 import sportCricket from "../../assets/images/sport_cricket.webp";
 import galleryCricketAction from "../../assets/images/gallery_cricket_action.webp";
 import sportBadminton from "../../assets/images/sport_badminton.webp";
@@ -306,6 +306,9 @@ export default function Navbar() {
               <img
                 src={logo}
                 alt="ITPI Logo"
+                width={68}
+                height={68}
+                decoding="async"
                 className="w-12 h-12 sm:w-16 sm:h-16 md:w-[68px] md:h-[68px] object-contain shrink-0 drop-shadow-sm group-hover:scale-105 transition-transform"
               />
               <div className="flex min-w-0 flex-col justify-center">

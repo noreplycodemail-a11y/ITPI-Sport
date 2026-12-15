@@ -7,7 +7,7 @@ import {
 import leaderAnoopKumar from '../assets/images/leader_anoop_kumar.webp';
 import leaderPushpendraKumar from '../assets/images/leader_pushpendra_kumar.webp';
 import leaderRahulKumar from '../assets/images/leader_rahul_kumar.webp';
-import leaderRajKumarUdayan from '../assets/ITPI Org commitee/Raj Kumar Udayan (Co-convener.jpg';
+import leaderRajKumarUdayan from '../assets/ITPI Org commitee/Raj Kumar Udayan (Co-convener.webp';
 import sportsCommitteeHero from '../assets/images/cricket_stadium_action.webp';
 import HeritageCtaSection from '../components/common/HeritageCtaSection';
 

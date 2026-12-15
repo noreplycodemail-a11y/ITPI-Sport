@@ -83,6 +83,10 @@ export default function MascotPlanveerSection() {
                   <img
                     src={mascotPoster}
                     alt="Planveer - The Urban Planner Athlete Mascot"
+                    width={825}
+                    height={1100}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-[280px] xs:h-[320px] sm:h-[440px] md:h-[480px] object-contain object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                   />
 

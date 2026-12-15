@@ -1,6 +1,6 @@
-const jwt = require("jsonwebtoken");
-const mongoose = require("mongoose");
-const Admin = require("../models/Admin");
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
+import Admin from "../models/Admin.js";
 
 const getJwtSecret = () =>
   process.env.JWT_SECRET || "itpi_sports_meet_2027_lucknow_super_secret_jwt_key";
@@ -67,4 +67,4 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect, getJwtSecret };
+export { protect, getJwtSecret };

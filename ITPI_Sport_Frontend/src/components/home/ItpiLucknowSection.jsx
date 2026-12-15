@@ -9,8 +9,8 @@ import {
   Phone,
   Trophy,
 } from 'lucide-react';
-import officeBuildingImg from '../../assets/images/itpilko.png';
-import guestHouseRoomImg from '../../assets/images/itpilko2.png';
+import officeBuildingImg from '../../assets/images/itpilko.webp';
+import guestHouseRoomImg from '../../assets/images/itpilko2.webp';
 import lucknowMonumentsImg from '../../assets/images/lucknow_monuments.webp';
 
 const UPRC_GOMTI_NAGAR_MAP_URL =
@@ -139,8 +139,11 @@ export default function ItpiLucknowSection() {
                 <img
                   src={officeBuildingImg}
                   alt="ITPI Uttar Pradesh Regional Chapter Office & Guest House Building, Gomti Nagar, Lucknow"
+                  width={723}
+                  height={960}
                   className="h-56 sm:h-68 lg:h-72 w-full object-cover object-center group-hover:scale-103 transition-transform duration-500"
                   loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
                   <span className="inline-block px-2 py-0.5 rounded bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-wider mb-1">
@@ -159,8 +162,11 @@ export default function ItpiLucknowSection() {
                   <img
                     src={guestHouseRoomImg}
                     alt="ITPI Guest House Suite Room at Gomti Nagar Lucknow"
+                    width={960}
+                    height={723}
                     className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
                     <span className="text-[10px] font-bold uppercase tracking-wider  block">
@@ -179,8 +185,11 @@ export default function ItpiLucknowSection() {
                   <img
                     src={lucknowMonumentsImg}
                     alt="Welcome to Lucknow Heritage"
+                    width={960}
+                    height={536}
                     className="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#081A3A]/90 via-[#081A3A]/45 to-black/20" />
                   <div className="absolute inset-x-0 bottom-0 p-3.5">

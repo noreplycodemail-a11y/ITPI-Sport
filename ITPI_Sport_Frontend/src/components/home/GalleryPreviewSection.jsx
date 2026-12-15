@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Camera, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import galleryOpeningCeremony from '../../assets/images/gallery_opening_ceremony.webp';
@@ -124,61 +125,63 @@ export default function GalleryPreviewSection() {
         </div>
       </div>
 
-      {activeImage && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 backdrop-blur-xl p-3 sm:p-8"
-          onClick={() => setActiveImageIndex(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setActiveImageIndex(null)}
-            aria-label="Close image"
-            className="absolute top-4 right-4 z-30 p-2.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white shadow-lg transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setActiveImageIndex(
-                (activeImageIndex - 1 + GALLERY_PREVIEW.length) %
-                  GALLERY_PREVIEW.length
-              );
-            }}
-            aria-label="Previous image"
-            className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all shadow-lg"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setActiveImageIndex(
-                (activeImageIndex + 1) % GALLERY_PREVIEW.length
-              );
-            }}
-            aria-label="Next image"
-            className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all shadow-lg"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-
+      {activeImage &&
+        createPortal(
           <div
-            className="relative max-w-6xl w-full max-h-[90vh] flex items-center justify-center z-10"
-            onClick={(event) => event.stopPropagation()}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-xl p-3 sm:p-8"
+            onClick={() => setActiveImageIndex(null)}
           >
-            <img
-              src={activeImage.src}
-              alt={activeImage.title}
-              className="max-h-[90vh] w-auto max-w-full object-contain shadow-2xl"
-            />
-          </div>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setActiveImageIndex(null)}
+              aria-label="Close image"
+              className="absolute top-4 right-4 z-30 p-2.5 rounded-full bg-[#DC2626] hover:bg-red-700 text-white shadow-lg transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setActiveImageIndex(
+                  (activeImageIndex - 1 + GALLERY_PREVIEW.length) %
+                    GALLERY_PREVIEW.length
+                );
+              }}
+              aria-label="Previous image"
+              className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all shadow-lg cursor-pointer"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setActiveImageIndex(
+                  (activeImageIndex + 1) % GALLERY_PREVIEW.length
+                );
+              }}
+              aria-label="Next image"
+              className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/50 hover:bg-white text-white hover:text-black backdrop-blur-md transition-all shadow-lg cursor-pointer"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+
+            <div
+              className="relative max-w-6xl w-full max-h-[90vh] flex items-center justify-center z-10"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <img
+                src={activeImage.src}
+                alt={activeImage.title}
+                className="max-h-[90vh] w-auto max-w-full object-contain shadow-2xl"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

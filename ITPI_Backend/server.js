@@ -1,11 +1,11 @@
-require("dotenv").config();
-
-const express = require("express");
-const cors = require("cors");
-const mongoose = require("mongoose");
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import mongoose from "mongoose";
 
 // Import Modular Routes
-const authRoutes = require("./routes/authRoutes");
+import authRoutes from "./routes/authRoutes.js";
+import contactRoutes from "./routes/contactRoutes.js";
 
 const app = express();
 
@@ -29,6 +29,9 @@ app.get("/", (req, res) => {
 
 // Admin Auth Routes (Login & Generate ID/Password)
 app.use("/api/admin", authRoutes);
+
+// Contact Enquiries Routes
+app.use("/api/contact", contactRoutes);
 
 // Server Listen
 const PORT = process.env.PORT || 5000;

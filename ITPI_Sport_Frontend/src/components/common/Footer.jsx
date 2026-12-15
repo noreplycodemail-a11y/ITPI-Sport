@@ -4,9 +4,9 @@ import {
   Trophy, Mail, Phone, MapPin, Calendar, Heart, ArrowRight,
   ChevronRight, Activity, CircleDot, Crown, Target, Footprints
 } from 'lucide-react';
-import codeCrafterLogo from '../../assets/images/CodeCrafterLogo.png';
+import codeCrafterLogo from '../../assets/images/CodeCrafterLogo.webp';
 import { ITPI_OFFICE_MAP_URL, ITPI_PHONE_LINK, ITPI_PHONE_NUMBER, ITPI_WHATSAPP_LINK } from '../../constants/contactLinks';
-import logo from '../../assets/images/logo.png';
+import logo from '../../assets/images/logo.webp';
 
 export default function Footer() {
   return (
@@ -24,6 +24,10 @@ export default function Footer() {
                 <img
                   src={logo}
                   alt="ITPI Logo"
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -217,6 +221,10 @@ export default function Footer() {
               <img
                 src={codeCrafterLogo}
                 alt="CodeCrafter Web Solutions"
+                width={83}
+                height={28}
+                loading="lazy"
+                decoding="async"
                 className="h-6 sm:h-7 w-auto object-contain hover:brightness-110 transition-all inline-block cursor-pointer"
               />
             </a>

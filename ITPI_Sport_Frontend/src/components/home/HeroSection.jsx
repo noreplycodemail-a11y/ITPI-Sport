@@ -22,11 +22,15 @@ export default function HeroSection() {
       {/* ========================================================
           1. HERO BACKGROUND IMAGE & VIGNETTE (RESPONSIVE ALIGNMENT)
       ======================================================== */}
-      <div
-        className="absolute inset-0 bg-cover bg-no-repeat bg-[position:82%_top] sm:bg-[position:center_45%]"
-        style={{
-          backgroundImage: `url(${heroBg})`,
-        }}
+      <img
+        src={heroBg}
+        alt=""
+        width={1600}
+        height={893}
+        fetchPriority="high"
+        loading="eager"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-[82%_top] sm:object-[center_45%] pointer-events-none select-none"
       />
 
       {/* Responsive overlays: Soft readable scrim on mobile, natural glow on desktop */}

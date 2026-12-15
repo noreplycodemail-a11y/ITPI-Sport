@@ -1,12 +1,13 @@
-const express = require("express");
-const router = express.Router();
-const {
+import express from "express";
+import {
   registerAdmin,
   loginAdmin,
   getMe,
   getAllAdmins,
-} = require("../controllers/authController");
-const { protect } = require("../middleware/authMiddleware");
+} from "../controllers/authController.js";
+import { protect } from "../middleware/authMiddleware.js";
+
+const router = express.Router();
 
 // Public route for admin login (issues JWT)
 router.post("/login", loginAdmin);
@@ -20,4 +21,4 @@ router.post("/register", protect, registerAdmin);
 // Protected route to view all registered admins (passwords hidden)
 router.get("/all", protect, getAllAdmins);
 
-module.exports = router;
+export default router;
