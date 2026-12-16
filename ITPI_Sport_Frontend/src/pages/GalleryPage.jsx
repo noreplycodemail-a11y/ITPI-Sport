@@ -29,7 +29,7 @@ import blogUrbanSports from '../assets/images/blog_urban_sports.webp';
 import blogMascotStory from '../assets/images/blog_mascot_story.webp';
 import blogLucknowDelegates from '../assets/images/blog_lucknow_delegates.webp';
 import lucknowLandmarksBanner from '../assets/images/lucknow_landmarks_banner.webp';
-import lucknowChikankari from '../assets/images/lucknow_chikankari.webp';
+import lucknowChikankari from '../assets/images/ramada_day.webp';
 import sportBadminton from '../assets/images/sport_badminton.webp';
 import sportTableTennis from '../assets/images/sport_table_tennis.webp';
 import sportChess from '../assets/images/sport_chess.webp';
@@ -45,6 +45,20 @@ const CATEGORIES = [
 ];
 
 const GALLERY_ITEMS = [
+  {
+    id: 5,
+    title: 'Championship Trophy Presentation & Delegates',
+    category: 'ceremonies',
+    categoryLabel: 'Ceremonies & Awards',
+    src: galleryTrophiesDelegates,
+    wide: true,
+    width: 1280,
+    height: 499,
+    date: 'Awards & Briefing',
+    location: 'Championship Banquet Hall',
+    desc: 'Organising committee dignitaries and team leaders gathered around the official championship trophies.',
+    highlight: 'Trophy Showcase'
+  },
   {
     id: 1,
     title: 'All Participating Teams & Chapters Mega Group',
@@ -99,20 +113,7 @@ const GALLERY_ITEMS = [
     desc: 'Padded-up batters and team squad preparing beside the boundary rope.',
     highlight: 'Cricket (Men)'
   },
-  {
-    id: 5,
-    title: 'Championship Trophy Presentation & Delegates',
-    category: 'ceremonies',
-    categoryLabel: 'Ceremonies & Awards',
-    src: galleryTrophiesDelegates,
-    wide: true,
-    width: 1280,
-    height: 499,
-    date: 'Awards & Briefing',
-    location: 'Championship Banquet Hall',
-    desc: 'Organising committee dignitaries and team leaders gathered around the official championship trophies.',
-    highlight: 'Trophy Showcase'
-  },
+  
   {
     id: 6,
     title: 'Indoor Carrom Championship Match',
