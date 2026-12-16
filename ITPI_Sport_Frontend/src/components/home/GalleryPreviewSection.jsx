@@ -3,37 +3,37 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Camera, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import galleryOpeningCeremony from '../../assets/images/gallery_opening_ceremony.webp';
-import galleryCricketAction from '../../assets/images/gallery_cricket_action.webp';
-import galleryAwardGala from '../../assets/images/gallery_award_gala.webp';
 import galleryCulturalKathak from '../../assets/images/gallery_cultural_kathak.webp';
-import blogLucknowDelegates from '../../assets/images/blog_lucknow_delegates.webp';
 import lucknowLandmarksBanner from '../../assets/images/lucknow_landmarks_banner.webp';
+import galleryStadiumMegaGroup from '../../assets/gallery/gallery_stadium_mega_group.webp';
+import galleryCricketSquadStadium from '../../assets/gallery/gallery_cricket_squad_stadium.webp';
+import galleryTrophiesDelegates from '../../assets/gallery/gallery_trophies_delegates.webp';
 
 const GALLERY_PREVIEW = [
+  {
+    title: 'All Participating Teams & Chapters',
+    label: 'Meet Moments',
+    src: galleryStadiumMegaGroup,
+  },
+  {
+    title: 'Cricket Squad at Stadium Pavilion',
+    label: 'Sports',
+    src: galleryCricketSquadStadium,
+  },
+  {
+    title: 'Championship Trophies & Delegates',
+    label: 'Awards',
+    src: galleryTrophiesDelegates,
+  },
   {
     title: 'Grand Opening Ceremony',
     label: 'Ceremony',
     src: galleryOpeningCeremony,
   },
   {
-    title: 'Cricket Championship',
-    label: 'Sports',
-    src: galleryCricketAction,
-  },
-  {
-    title: 'Prize Gala',
-    label: 'Awards',
-    src: galleryAwardGala,
-  },
-  {
     title: 'Awadhi Cultural Evening',
     label: 'Culture',
     src: galleryCulturalKathak,
-  },
-  {
-    title: 'Delegate Fellowship',
-    label: 'Meet Moments',
-    src: blogLucknowDelegates,
   },
   {
     title: 'Lucknow Heritage',
@@ -101,13 +101,14 @@ export default function GalleryPreviewSection() {
               type="button"
               onClick={() => setActiveImageIndex(index)}
               aria-label={`Open image: ${item.title}`}
-              className="group relative aspect-[4/3] sm:aspect-[4/3] lg:aspect-[4/3] overflow-hidden bg-slate-900 border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300"
+              className="group relative aspect-[4/3] sm:aspect-[4/3] lg:aspect-[4/3] overflow-hidden bg-slate-900 border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer"
             >
               <img
                 src={item.src}
                 alt={item.title}
                 loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                decoding="async"
+                className="w-full h-full object-cover object-[center_22%] transition-transform duration-500 ease-out group-hover:scale-105"
               />
             </button>
           ))}

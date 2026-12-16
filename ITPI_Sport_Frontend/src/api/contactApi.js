@@ -7,8 +7,11 @@ export const submitContactEnquiry = async (payload) => {
     body: JSON.stringify(payload),
   });
 
+  console.log('submitContactEnquiry response status:', res);
+
   const text = await res.text();
-  let result = {};
+  console.log('submitContactEnquiry response:', text);
+  let result = {}; 
   try {
     result = JSON.parse(text);
   } catch {

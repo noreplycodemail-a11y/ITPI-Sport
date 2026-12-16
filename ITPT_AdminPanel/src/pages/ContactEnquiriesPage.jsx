@@ -134,23 +134,21 @@ export default function ContactEnquiriesPage() {
         <StatCard
           label="TOTAL INQUIRIES"
           value={totalInquiries}
-          sub="Assigned Reference Tickets"
           color="blue"
           icon={<MessageSquare className="w-5 h-5" />}
+        />
+        
+        <StatCard
+          label="PHONE CONTACTS"
+          value={phoneContacts}
+          color="emerald"
+          icon={<Phone className="w-5 h-5" />}
         />
         <StatCard
           label="INQUIRY SUBJECTS"
           value="6"
-          sub="Standard Secretariat Topics"
           color="indigo"
           icon={<Filter className="w-5 h-5" />}
-        />
-        <StatCard
-          label="PHONE CONTACTS"
-          value={phoneContacts}
-          sub="WhatsApp / Mobile Available"
-          color="emerald"
-          icon={<Phone className="w-5 h-5" />}
         />
       </div>
 
