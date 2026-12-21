@@ -128,7 +128,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin.sports27@itpi.org.in"
+                  placeholder="E-mail "
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#f0f4fa] border border-slate-200/80 focus:border-[#0f3d8c] focus:bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f3d8c]/15 transition-all placeholder:text-slate-400 font-medium"
                 />
               </div>
