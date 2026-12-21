@@ -1,96 +1,65 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   UserCheck, Search, Download,
   Eye, Phone, Mail, Users, BedDouble,
   Trophy, Trash2
 } from 'lucide-react';
+import {
+  fetchIndividualDelegates,
+  removeIndividualDelegate,
+} from '../api/registration.api';
 
-// Local sports map
 const SPORTS_MAP = {
   cricket: 'Cricket',
-  football: 'Football',
   badminton: 'Badminton',
   'table-tennis': 'Table Tennis',
-  athletics: 'Athletics',
   chess: 'Chess',
-  volleyball: 'Volleyball',
-  basketball: 'Basketball',
-  kabaddi: 'Kabaddi',
-  swimming: 'Swimming',
+  carrom: 'Carrom',
+  golf: 'Golf',
+  'tug-of-war': 'Tug of War',
+  sudoku: 'Sudoku & Logic',
+  marathon: 'Heritage Marathon / Walk',
 };
 
-// Inline data
-const INITIAL_DELEGATES = [
-  {
-    id: 'IND-001',
-    type: 'individual',
-    fullName: 'Aarav Sharma',
-    itpiNumber: 'ITPI/UP/1001',
-    chapter: 'Uttar Pradesh Chapter',
-    chapterCode: 'UP-01',
-    email: 'aarav.sharma@example.com',
-    mobile: '+91 98765 10001',
-    participationRole: 'playing',
-    tshirtSize: 'L',
-    selectedSports: ['cricket', 'badminton'],
-    accommodation: 'yes',
-    submissionDate: '2025-01-12',
-  },
-  {
-    id: 'IND-002',
-    type: 'individual',
-    fullName: 'Meera Iyer',
-    itpiNumber: 'ITPI/MH/1002',
-    chapter: 'Maharashtra Chapter',
-    chapterCode: 'MH-02',
-    email: 'meera.iyer@example.com',
-    mobile: '+91 98765 10002',
-    participationRole: 'delegate',
-    tshirtSize: 'M',
-    selectedSports: [],
-    accommodation: 'no',
-    submissionDate: '2025-01-13',
-  },
-  {
-    id: 'IND-003',
-    type: 'individual',
-    fullName: 'Rohan Verma',
-    itpiNumber: 'ITPI/KA/1003',
-    chapter: 'Karnataka Chapter',
-    chapterCode: 'KA-03',
-    email: 'rohan.verma@example.com',
-    mobile: '+91 98765 10003',
-    participationRole: 'playing',
-    tshirtSize: 'XL',
-    selectedSports: ['football', 'athletics'],
-    accommodation: 'yes',
-    submissionDate: '2025-01-14',
-  },
-  {
-    id: 'IND-004',
-    type: 'individual',
-    fullName: 'Sneha Patil',
-    itpiNumber: 'ITPI/TN/1004',
-    chapter: 'Tamil Nadu Chapter',
-    chapterCode: 'TN-04',
-    email: 'sneha.patil@example.com',
-    mobile: '+91 98765 10004',
-    participationRole: 'delegate',
-    tshirtSize: 'S',
-    selectedSports: [],
-    accommodation: 'no',
-    submissionDate: '2025-01-15',
-  },
-];
+const formatDate = (value) => {
+  if (!value) return 'N/A';
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 export default function IndividualDelegatesPage() {
-  const [delegates, setDelegates] = useState(INITIAL_DELEGATES);
+  const [delegates, setDelegates] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDelegate, setSelectedDelegate] = useState(null);
 
-  const deleteDelegate = (id) => {
-    setDelegates((prev) => prev.filter((d) => d.id !== id));
+  useEffect(() => {
+    const loadDelegates = async () => {
+      try {
+        setLoading(true);
+        const list = await fetchIndividualDelegates();
+        setDelegates(list);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to load individual delegates');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadDelegates();
+  }, []);
+
+  const deleteDelegate = async (id) => {
+    try {
+      await removeIndividualDelegate(id);
+      setDelegates((prev) => prev.filter((d) => d._id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete delegate');
+    }
   };
 
   // Derived stats
@@ -106,21 +75,21 @@ export default function IndividualDelegatesPage() {
 
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    const fields = [item.fullName, item.chapterCode, item.chapter, item.itpiNumber, item.id, item.mobile, item.email];
+    const fields = [item.fullName, item.chapterCode, item.chapter, item.itpiNumber, item._id, item.mobile, item.email];
     return fields.some((f) => (f || '').toLowerCase().includes(q));
   });
 
   // CSV export
   const handleExportCSV = () => {
     const headers = [
-      'Pass Ref ID', 'Delegate Full Name', 'ITPI Membership / Roll No',
+      'Sr. No.', 'Delegate Full Name', 'ITPI Membership / Roll No',
       'Regional Chapter', 'Email Address', 'WhatsApp / Mobile No',
       'Participation Role', 'T-Shirt Kit Size', 'Registered Sports Disciplines',
       'Accommodation Required', 'Registration Date'
     ];
 
-    const rows = filteredList.map((r) => [
-      r.id,
+    const rows = filteredList.map((r, idx) => [
+      idx + 1,
       `"${r.fullName}"`,
       r.itpiNumber || 'N/A',
       `"${r.chapterCode || r.chapter}"`,
@@ -130,7 +99,7 @@ export default function IndividualDelegatesPage() {
       r.tshirtSize || 'L',
       `"${(r.selectedSports || []).map((s) => SPORTS_MAP[s] || s).join(', ')}"`,
       r.accommodation === 'yes' ? 'Yes' : 'No',
-      r.submissionDate,
+      formatDate(r.createdAt),
     ]);
 
     const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
@@ -207,13 +176,20 @@ export default function IndividualDelegatesPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold">PASS ID &amp; DATE</th>
+                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+                <th className="py-3.5 px-4 font-bold">DATE</th>
                 <th className="py-3.5 px-4 font-bold">DELEGATE NAME &amp; ITPI NO</th>
                 <th className="py-3.5 px-4 font-bold">REGIONAL CHAPTER</th>
                 <th className="py-3.5 px-4 font-bold">CONTACT</th>
@@ -225,18 +201,27 @@ export default function IndividualDelegatesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredList.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan="9" className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan="10" className="py-12 text-center text-slate-400 text-sm">
+                    Loading individual delegates...
+                  </td>
+                </tr>
+              ) : filteredList.length === 0 ? (
+                <tr>
+                  <td colSpan="10" className="py-12 text-center text-slate-400 text-sm">
                     No individual delegate passes found matching the filters.
                   </td>
                 </tr>
               ) : (
-                filteredList.map((del) => (
-                  <tr key={del.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#0f3d8c]">
-                      {del.id}
-                      <span className="block text-[10px] text-slate-400 font-sans font-normal mt-0.5">{del.submissionDate}</span>
+                filteredList.map((del, idx) => (
+                  <tr key={del._id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
+                      {idx + 1}
+                    </td>
+
+                    <td className="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
+                      {formatDate(del.createdAt)}
                     </td>
 
                     <td className="py-3.5 px-4">
@@ -319,17 +304,14 @@ export default function IndividualDelegatesPage() {
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/80">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-[#0f3d8c] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    {selectedDelegate.id}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0f3d8c] border border-blue-200">
                     Individual Delegate Pass
                   </span>
                 </div>
                 <h2 className="font-serif text-2xl font-bold text-slate-900 mt-2">
                   {selectedDelegate.fullName}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Submitted on {selectedDelegate.submissionDate}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Submitted on {formatDate(selectedDelegate.createdAt)}</p>
               </div>
 
               <button
@@ -401,7 +383,7 @@ export default function IndividualDelegatesPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {
-                  deleteDelegate(selectedDelegate.id);
+                  deleteDelegate(selectedDelegate._id);
                   setSelectedDelegate(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"

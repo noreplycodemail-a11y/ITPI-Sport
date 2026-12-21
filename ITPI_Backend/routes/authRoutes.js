@@ -16,7 +16,7 @@ router.post("/login", loginAdmin);
 router.get("/me", protect, getMe);
 
 // Protected route to generate/create new admin login ID & password
-router.post("/register", protect, registerAdmin);
+router.post("/register",  registerAdmin);
 
 // Protected route to view all registered admins (passwords hidden)
 router.get("/all", protect, getAllAdmins);

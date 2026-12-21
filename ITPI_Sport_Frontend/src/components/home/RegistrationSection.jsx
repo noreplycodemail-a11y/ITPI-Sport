@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { CONTINGENTS_LIST, SPORTS_LIST } from '../../data/eventData';
+import {
+  submitChapterNomination,
+  submitIndividualDelegate,
+} from '../../api/registrationApi';
 import { 
   UserCheck, ShieldCheck, Trophy, CheckCircle, ArrowRight, 
   Building, Users, BedDouble, AlertCircle 
@@ -41,6 +45,8 @@ export default function RegistrationSection() {
 
   const [submitted, setSubmitted] = useState(false);
   const [refId, setRefId] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   // Email & Phone Validators
   const isValidEmail = (email) => {
@@ -176,8 +182,17 @@ export default function RegistrationSection() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const resolveChapterMeta = (code) => {
+    const match = CONTINGENTS_LIST.find((c) => c.code === code);
+    return {
+      chapter: match ? match.name : code,
+      chapterCode: code,
+    };
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
 
     if (regType === 'chapter') {
       const newErrors = {};
@@ -206,38 +221,69 @@ export default function RegistrationSection() {
         }
         return;
       }
-    } else {
-      const newErrors = {};
-      const newTouched = {
-        fullName: true,
-        itpiNumber: true,
-        email: true,
-        mobile: true,
-        selectedSports: true,
-      };
 
-      ['fullName', 'itpiNumber', 'email', 'mobile', 'selectedSports'].forEach((field) => {
-        const err = validateIndividualField(field, individualForm[field]);
-        if (err) newErrors[field] = err;
-      });
-
-      setIndividualTouched(newTouched);
-      setIndividualErrors(newErrors);
-
-      if (Object.keys(newErrors).length > 0) {
-        const firstKey = Object.keys(newErrors)[0];
-        const el = document.getElementById(`ind-${firstKey}`);
-        if (el) {
-          el.focus();
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        return;
+      try {
+        setIsSubmitting(true);
+        const res = await submitChapterNomination({
+          ...chapterForm,
+          ...resolveChapterMeta(chapterForm.chapter),
+        });
+        const idStr = String(res.data?._id || '').slice(-8).toUpperCase();
+        setRefId(idStr ? `ITPI-CH-${idStr}` : 'SAVED');
+        setSubmitted(true);
+      } catch (err) {
+        setSubmitError(err.message || 'Unable to submit chapter nomination.');
+      } finally {
+        setIsSubmitting(false);
       }
+      return;
     }
 
-    const generatedId = `ITPI-2027-${Math.floor(100000 + Math.random() * 900000)}`;
-    setRefId(generatedId);
-    setSubmitted(true);
+    const newErrors = {};
+    const newTouched = {
+      fullName: true,
+      itpiNumber: true,
+      email: true,
+      mobile: true,
+      selectedSports: true,
+    };
+
+    ['fullName', 'itpiNumber', 'email', 'mobile', 'selectedSports'].forEach((field) => {
+      const err = validateIndividualField(field, individualForm[field]);
+      if (err) newErrors[field] = err;
+    });
+
+    setIndividualTouched(newTouched);
+    setIndividualErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      const firstKey = Object.keys(newErrors)[0];
+      const el = document.getElementById(`ind-${firstKey}`);
+      if (el) {
+        el.focus();
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const res = await submitIndividualDelegate({
+        ...individualForm,
+        ...resolveChapterMeta(individualForm.chapter),
+        selectedSports:
+          individualForm.participationRole === 'playing'
+            ? individualForm.selectedSports
+            : [],
+      });
+      const idStr = String(res.data?._id || '').slice(-8).toUpperCase();
+      setRefId(idStr ? `ITPI-IND-${idStr}` : 'SAVED');
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err.message || 'Unable to submit delegate registration.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -267,6 +313,7 @@ export default function RegistrationSection() {
               onClick={() => {
                 setRegType('chapter');
                 setSubmitted(false);
+                setSubmitError('');
               }}
               className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 regType === 'chapter'
@@ -281,6 +328,7 @@ export default function RegistrationSection() {
               onClick={() => {
                 setRegType('individual');
                 setSubmitted(false);
+                setSubmitError('');
               }}
               className={`px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                 regType === 'individual'
@@ -554,13 +602,22 @@ export default function RegistrationSection() {
                 </div>
 
                 {/* Submit Button */}
-                <div className="pt-6 border-t border-slate-200 text-center">
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-gradient-to-r from-[#0F3D8C] to-[#1E3A8A] hover:from-blue-900 hover:to-blue-950 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-blue-950/20 hover:scale-[1.01] transition-all cursor-pointer"
-                  >
-                    Submit State Chapter Nomination Roster
-                  </button>
+                <div className="pt-6 border-t border-slate-200 text-center space-y-3">
+                  {submitError && (
+                    <p role="alert" className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 inline-flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{submitError}</span>
+                    </p>
+                  )}
+                  <div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-gradient-to-r from-[#0F3D8C] to-[#1E3A8A] hover:from-blue-900 hover:to-blue-950 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-blue-950/20 hover:scale-[1.01] transition-all cursor-pointer"
+                    >
+                      {isSubmitting ? 'Submitting...' : 'Submit State Chapter Nomination Roster'}
+                    </button>
+                  </div>
                 </div>
               </>
             ) : (
@@ -803,13 +860,22 @@ export default function RegistrationSection() {
                 </div>
 
                 {/* Submit Button */}
-                <div className="pt-6 border-t border-slate-200 text-center">
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-red-950/20 hover:scale-[1.01] transition-all cursor-pointer"
-                  >
-                    Submit Delegate Entry &amp; Generate Pass
-                  </button>
+                <div className="pt-6 border-t border-slate-200 text-center space-y-3">
+                  {submitError && (
+                    <p role="alert" className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 inline-flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{submitError}</span>
+                    </p>
+                  )}
+                  <div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-red-950/20 hover:scale-[1.01] transition-all cursor-pointer"
+                    >
+                      {isSubmitting ? 'Submitting...' : 'Submit Delegate Entry & Generate Pass'}
+                    </button>
+                  </div>
                 </div>
               </>
             )}

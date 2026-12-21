@@ -1,11 +1,13 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import mongoose from "mongoose";
+import connectDB from "./db.js";
 
 // Import Modular Routes
 import authRoutes from "./routes/authRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import registrationRoutes from "./routes/registrationRoutes.js";
+import teamLeaderRoutes from "./routes/teamLeaderRoutes.js";
 
 const app = express();
 
@@ -14,10 +16,7 @@ app.use(cors());
 app.use(express.json());
 
 // MongoDB Connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB Connected Successfully"))
-  .catch((error) => console.log("MongoDB Error:", error.message));
+connectDB();
 
 // Health / Test API
 app.get("/", (req, res) => {
@@ -32,6 +31,12 @@ app.use("/api/admin", authRoutes);
 
 // Contact Enquiries Routes
 app.use("/api/contact", contactRoutes);
+
+// Registration Routes (Chapter & Individual)
+app.use("/api/registrations", registrationRoutes);
+
+// Team Leader Registration Routes
+app.use("/api/team-leaders", teamLeaderRoutes);
 
 // Server Listen
 const PORT = process.env.PORT || 5000;

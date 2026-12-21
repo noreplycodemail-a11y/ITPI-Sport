@@ -1,107 +1,73 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, Search, Download, 
   Eye, Phone, Mail, Building, Users, BedDouble, 
   Trophy, Trash2, X
 } from 'lucide-react';
+import {
+  fetchChapterNominations,
+  removeChapterNomination,
+} from '../api/registration.api';
 
-// Local sports map (no adminMockData dependency)
 const SPORTS_MAP = {
-  'cricket': 'Cricket',
-  'football': 'Football',
-  'badminton': 'Badminton',
+  cricket: 'Cricket',
+  badminton: 'Badminton',
   'table-tennis': 'Table Tennis',
-  'athletics': 'Athletics',
-  'chess': 'Chess',
-  'volleyball': 'Volleyball',
-  'basketball': 'Basketball',
-  'kabaddi': 'Kabaddi',
-  'swimming': 'Swimming',
+  chess: 'Chess',
+  carrom: 'Carrom',
+  golf: 'Golf',
+  'tug-of-war': 'Tug of War',
+  sudoku: 'Sudoku & Logic',
+  marathon: 'Heritage Marathon / Walk',
 };
 
-// Inline data (no mock data file)
-const INITIAL_CHAPTER_DATA = [
-  {
-    id: 'CH-001',
-    type: 'chapter',
-    chapter: 'Uttar Pradesh Chapter',
-    chapterCode: 'UP-01',
-    managerName: 'Ramesh Kumar Singh',
-    itpiNumber: 'ITPI/UP/2045',
-    mobile: '+91 98765 43210',
-    email: 'up.chapter@itpi.org.in',
-    squadSize: 24,
-    selectedSports: ['cricket', 'badminton', 'athletics'],
-    accommodation: 'yes',
-    submissionDate: '2025-01-12',
-  },
-  {
-    id: 'CH-002',
-    type: 'chapter',
-    chapter: 'Maharashtra Chapter',
-    chapterCode: 'MH-02',
-    managerName: 'Priya Deshmukh',
-    itpiNumber: 'ITPI/MH/3102',
-    mobile: '+91 98230 11223',
-    email: 'maharashtra@itpi.org.in',
-    squadSize: 18,
-    selectedSports: ['football', 'table-tennis', 'chess'],
-    accommodation: 'yes',
-    submissionDate: '2025-01-14',
-  },
-  {
-    id: 'CH-003',
-    type: 'chapter',
-    chapter: 'Karnataka Chapter',
-    chapterCode: 'KA-03',
-    managerName: 'Suresh Nair',
-    itpiNumber: 'ITPI/KA/1876',
-    mobile: '+91 99001 55667',
-    email: 'karnataka@itpi.org.in',
-    squadSize: 12,
-    selectedSports: ['badminton', 'volleyball'],
-    accommodation: 'no',
-    submissionDate: '2025-01-15',
-  },
-  {
-    id: 'CH-004',
-    type: 'chapter',
-    chapter: 'Tamil Nadu Chapter',
-    chapterCode: 'TN-04',
-    managerName: 'Lakshmi Narayanan',
-    itpiNumber: 'ITPI/TN/4221',
-    mobile: '+91 94440 77889',
-    email: 'tamilnadu@itpi.org.in',
-    squadSize: 20,
-    selectedSports: ['cricket', 'kabaddi', 'athletics'],
-    accommodation: 'yes',
-    submissionDate: '2025-01-16',
-  },
-];
+const formatDate = (value) => {
+  if (!value) return 'N/A';
+  return new Date(value).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
 
 export default function ChapterNominationsPage() {
-  const [registrations, setRegistrations] = useState(INITIAL_CHAPTER_DATA);
+  const [registrations, setRegistrations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChapter, setSelectedChapter] = useState(null);
 
-  const deleteRegistration = (id) => {
-    setRegistrations((prev) => prev.filter((r) => r.id !== id));
+  useEffect(() => {
+    const loadChapters = async () => {
+      try {
+        setLoading(true);
+        const list = await fetchChapterNominations();
+        setRegistrations(list);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to load chapter nominations');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadChapters();
+  }, []);
+
+  const deleteRegistration = async (id) => {
+    try {
+      await removeChapterNomination(id);
+      setRegistrations((prev) => prev.filter((r) => r._id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to delete chapter nomination');
+    }
   };
 
-  // Filter only Chapter Nominations
-  const chapterRegistrations = registrations.filter(r => r.type === 'chapter');
+  const chapterRegistrations = registrations;
 
   const filteredList = chapterRegistrations.filter((item) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const manager = (item.managerName || '').toLowerCase();
-      const chapter = (item.chapter || '').toLowerCase();
-      const code = (item.chapterCode || '').toLowerCase();
-      const itpi = (item.itpiNumber || '').toLowerCase();
-      const ref = (item.id || '').toLowerCase();
-      const phone = (item.mobile || '').toLowerCase();
-      const email = (item.email || '').toLowerCase();
-      return manager.includes(q) || chapter.includes(q) || code.includes(q) || itpi.includes(q) || ref.includes(q) || phone.includes(q) || email.includes(q);
+      const fields = [item.managerName, item.chapter, item.chapterCode, item.itpiNumber, item._id, item.mobile, item.email];
+      return fields.some((f) => (f || '').toLowerCase().includes(q));
     }
     return true;
   });
@@ -109,7 +75,7 @@ export default function ChapterNominationsPage() {
   // Export Chapter CSV matching frontend form fields
   const handleExportCSV = () => {
     const headers = [
-      'Ref ID',
+      'Sr. No.',
       'ITPI Regional Chapter',
       'Chapter Secretary / Manager Name',
       'Manager ITPI Roll / Membership No',
@@ -121,8 +87,8 @@ export default function ChapterNominationsPage() {
       'Submission Date'
     ];
 
-    const rows = filteredList.map(r => [
-      r.id,
+    const rows = filteredList.map((r, idx) => [
+      idx + 1,
       `"${r.chapter}"`,
       `"${r.managerName}"`,
       r.itpiNumber || 'N/A',
@@ -131,7 +97,7 @@ export default function ChapterNominationsPage() {
       r.squadSize,
       `"${(r.selectedSports || []).map(s => SPORTS_MAP[s] || s).join(', ')}"`,
       r.accommodation === 'yes' ? 'Yes' : 'No',
-      r.submissionDate
+      formatDate(r.createdAt)
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -228,13 +194,20 @@ export default function ChapterNominationsPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold">REF</th>
+                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+                <th className="py-3.5 px-4 font-bold">DATE</th>
                 <th className="py-3.5 px-4 font-bold">REGIONAL CHAPTER</th>
                 <th className="py-3.5 px-4 font-bold">SECRETARY / MANAGER</th>
                 <th className="py-3.5 px-4 font-bold text-center">SQUAD</th>
@@ -244,18 +217,27 @@ export default function ChapterNominationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredList.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan="7" className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan="8" className="py-12 text-center text-slate-400 text-sm">
+                    Loading chapter nominations...
+                  </td>
+                </tr>
+              ) : filteredList.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="py-12 text-center text-slate-400 text-sm">
                     No chapter nominations found matching the search.
                   </td>
                 </tr>
               ) : (
-                filteredList.map((chapter) => (
-                  <tr key={chapter.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#0f3d8c]">
-                      {chapter.id}
-                      <span className="block text-[10px] text-slate-400 font-sans font-normal mt-0.5">{chapter.submissionDate}</span>
+                filteredList.map((chapter, idx) => (
+                  <tr key={chapter._id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
+                      {idx + 1}
+                    </td>
+
+                    <td className="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
+                      {formatDate(chapter.createdAt)}
                     </td>
 
                     <td className="py-3.5 px-4 font-medium text-slate-900">
@@ -322,17 +304,14 @@ export default function ChapterNominationsPage() {
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/80">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-[#0f3d8c] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    {selectedChapter.id}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#0f3d8c] border border-blue-200">
                     State Chapter Nomination
                   </span>
                 </div>
                 <h2 className="font-serif text-2xl font-bold text-slate-900 mt-2">
                   {selectedChapter.chapter}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Submitted on {selectedChapter.submissionDate}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Submitted on {formatDate(selectedChapter.createdAt)}</p>
               </div>
 
               <button
@@ -403,7 +382,7 @@ export default function ChapterNominationsPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {
-                  deleteRegistration(selectedChapter.id);
+                  deleteRegistration(selectedChapter._id);
                   setSelectedChapter(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"

@@ -26,6 +26,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { LUCKNOW_MAP_URL } from "../../constants/contactLinks";
+import RegisterModal from "./RegisterModal";
 import logo from "../../assets/images/logo.webp";
 import sportCricket from "../../assets/images/sport_cricket.webp";
 import galleryCricketAction from "../../assets/images/gallery_cricket_action.webp";
@@ -40,6 +41,7 @@ import sportMarathon from "../../assets/images/sport_marathon.webp";
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [mobileExpanded, setMobileExpanded] = useState({
@@ -299,21 +301,21 @@ export default function Navbar() {
         }`}
       >
         {/* MIDDLE BRANDING BAR */}
-        <div className="bg-white border-b border-slate-200 py-1 sm:py-1.5">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="bg-white border-b border-slate-200 py-1.5">
+          <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
             {/* Logo & Institute Branding */}
-            <Link to="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3.5 group">
+            <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3.5 group">
               <img
                 src={logo}
                 alt="ITPI Logo"
                 width={68}
                 height={68}
                 decoding="async"
-                className="w-12 h-12 sm:w-16 sm:h-16 md:w-[68px] md:h-[68px] object-contain shrink-0 drop-shadow-sm group-hover:scale-105 transition-transform"
+                className="w-10 h-10 xs:w-11 xs:h-11 sm:w-16 sm:h-16 md:w-[68px] md:h-[68px] object-contain shrink-0 drop-shadow-sm group-hover:scale-105 transition-transform"
               />
               <div className="flex min-w-0 flex-col justify-center">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="whitespace-nowrap font-black text-[#0F3D8C] tracking-tight leading-tight uppercase text-sm xs:text-base sm:text-2xl">
+                  <span className="whitespace-nowrap font-black text-[#0F3D8C] tracking-tight leading-tight uppercase text-[13px] xs:text-[15px] sm:text-2xl">
                     ITPI SPORTS MEET{" "}
                     <span className="text-[#DC2626]">2027</span>
                   </span>
@@ -321,12 +323,12 @@ export default function Navbar() {
                     UP Chapter Host
                   </span>
                 </div>
-                <span className="text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wider uppercase leading-snug truncate max-w-[210px] xs:max-w-xs sm:max-w-none mt-0.5">
+                <span className="text-[9.5px] xs:text-[10px] sm:text-xs font-semibold text-slate-500 tracking-wider uppercase leading-snug truncate max-w-none mt-0.5">
                   <span className="hidden sm:inline">
                     Second National Sports Meet for Urban Planners of India
                   </span>
                   <span className="sm:hidden">
-                    2nd National Meet • Planners of India
+                    2nd National Sports Meet
                   </span>
                 </span>
               </div>
@@ -334,6 +336,14 @@ export default function Navbar() {
 
             {/* Right Action Buttons */}
             <div className="hidden lg:flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setRegisterModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D8C] hover:bg-[#081A3A] text-white font-extrabold text-xs uppercase tracking-wider shadow-md shadow-blue-950/20 transition hover:-translate-y-0.5 cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Register</span>
+              </button>
               <Link
                 to="/register"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs uppercase tracking-wider shadow-md shadow-red-950/20 transition hover:-translate-y-0.5"
@@ -343,18 +353,28 @@ export default function Navbar() {
               </Link>
             </div>
 
-            {/* Mobile Hamburger */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden shrink-0 p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 focus:outline-none cursor-pointer"
-              aria-label="Toggle navigation"
-            >
-              {mobileMenuOpen ? (
-                <X className="w-6 h-6" />
-              ) : (
-                <Menu className="w-6 h-6" />
-              )}
-            </button>
+            {/* Mobile Register + Hamburger */}
+            <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setRegisterModalOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg bg-[#0F3D8C] hover:bg-[#081A3A] text-white font-extrabold text-[11px] sm:text-xs uppercase tracking-wider shadow-sm transition cursor-pointer shrink-0"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Register</span>
+              </button>
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="shrink-0 p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 focus:outline-none cursor-pointer"
+                aria-label="Toggle navigation"
+              >
+                {mobileMenuOpen ? (
+                  <X className="w-6 h-6" />
+                ) : (
+                  <Menu className="w-6 h-6" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -728,6 +748,18 @@ export default function Navbar() {
 
         {/* Drawer Footer Actions */}
         <div className="p-4 sm:p-5 border-t border-white/10 bg-[#0B214A] space-y-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setRegisterModalOpen(true);
+            }}
+            className="w-full py-3 rounded-xl bg-[#0F3D8C] hover:bg-blue-800 text-white font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Register</span>
+          </button>
+
           <Link
             to="/register"
             onClick={() => setMobileMenuOpen(false)}
@@ -742,6 +774,11 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      <RegisterModal
+        isOpen={registerModalOpen}
+        onClose={() => setRegisterModalOpen(false)}
+      />
     </>
   );
 }

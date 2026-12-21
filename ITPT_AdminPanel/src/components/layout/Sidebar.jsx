@@ -12,7 +12,7 @@ import { logout, getUser } from '../../api/auth';
 const STATS = {
   totalEnquiries: 4,
   chapters: 10,
-  individuals: 4333,
+  individuals: 4,
 };
 
 // Local current user (replace with real auth when wired up)
@@ -41,19 +41,26 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
       badgeColor: 'bg-amber-400 text-slate-900 font-bold',
     },
     {
+      to: '/leaders',
+      label: 'Registered Leaders',
+      icon: UserCheck,
+      badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
+      badgeColor: 'bg-purple-600/60 text-white font-bold',
+    },
+    {
       to: '/chapter-nominations',
       label: 'Chapter Nominations',
       icon: ShieldCheck,
       badge: STATS.chapters > 0 ? `${STATS.chapters}` : null,
       badgeColor: 'bg-blue-600/60 text-white font-bold',
     },
-    {
-      to: '/individual-delegates',
-      label: 'Individual Delegates',
-      icon: UserCheck,
-      badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
-      badgeColor: 'bg-purple-600/60 text-white font-bold',
-    },
+    // {
+    //   to: '/individual-delegates',
+    //   label: 'Individual Delegates',
+    //   icon: UserCheck,
+    //   badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
+    //   badgeColor: 'bg-purple-600/60 text-white font-bold',
+    // },
   ];
 
   const hideOnCollapse = isCollapsed ? 'lg:hidden' : '';
