@@ -1,9 +1,47 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   MessageSquare, Search, Download, Trash2, Eye,
   Phone, Mail, Filter, ChevronDown, X
 } from 'lucide-react';
-import { fetchEnquiries, removeEnquiry } from '../api/contanct.api';
+
+const INITIAL_ENQUIRIES = [
+  {
+    id: 'TKT-001',
+    fullName: 'Rahul Mehta',
+    email: 'rahul.mehta@example.com',
+    phone: '+91 98765 20001',
+    queryTopic: 'Registration Help',
+    message: 'I am unable to complete my team registration. Please guide.',
+    createdAt: '2025-01-12',
+  },
+  {
+    id: 'TKT-002',
+    fullName: 'Anita Desai',
+    email: 'anita.desai@example.com',
+    phone: '+91 98765 20002',
+    queryTopic: 'Accommodation & Hotel Bookings',
+    message: 'We need 4 twin-sharing rooms for our Karnataka squad from 8th to 10th January.',
+    createdAt: '2025-01-13',
+  },
+  {
+    id: 'TKT-003',
+    fullName: 'Vikram Rao',
+    email: 'vikram.rao@example.com',
+    phone: '',
+    queryTopic: 'Sports Rules & Discipline Regulations',
+    message: 'Please clarify the age eligibility criteria for the sports events.',
+    createdAt: '2025-01-14',
+  },
+  {
+    id: 'TKT-004',
+    fullName: 'Sunita Kulkarni',
+    email: 'sunita.k@example.com',
+    phone: '+91 98765 20004',
+    queryTopic: 'Sponsorship & Exhibition Stalls',
+    message: 'Our company is interested in an exhibition stall. Kindly share details.',
+    createdAt: '2025-01-15',
+  },
+];
 
 const formatDate = (value) => {
   if (!value) return 'N/A';
@@ -35,35 +73,13 @@ const normalizeTopic = (topic) => {
 };
 
 export default function ContactEnquiriesPage() {
-  const [enquiries, setEnquiries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [enquiries, setEnquiries] = useState(INITIAL_ENQUIRIES);
   const [selectedTopic, setSelectedTopic] = useState('All Categories');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
-  useEffect(() => {
-    const loadEnquiries = async () => {
-      try {
-        setLoading(true);
-        const list = await fetchEnquiries();
-        setEnquiries(list);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load enquiries');
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadEnquiries();
-  }, []);
-
-  const deleteEnquiry = async (id) => {
-    try {
-      await removeEnquiry(id);
-      setEnquiries((prev) => prev.filter((e) => e._id !== id));
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete enquiry');
-    }
+  const deleteEnquiry = (id) => {
+    setEnquiries((prev) => prev.filter((e) => (e._id || e.id) !== id));
   };
 
   const totalInquiries = enquiries.length;
@@ -211,12 +227,6 @@ export default function ContactEnquiriesPage() {
         )}
       </div>
 
-      {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-          {error}
-        </div>
-      )}
-
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
@@ -232,13 +242,7 @@ export default function ContactEnquiriesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
-                    Loading inquiries...
-                  </td>
-                </tr>
-              ) : filteredEnquiries.length === 0 ? (
+              {filteredEnquiries.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
                     No contact inquiries found matching the filters.
@@ -246,7 +250,7 @@ export default function ContactEnquiriesPage() {
                 </tr>
               ) : (
                 filteredEnquiries.map((item, idx) => (
-                  <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={item._id || item.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
                       {idx + 1}
                     </td>
@@ -365,7 +369,7 @@ export default function ContactEnquiriesPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {
-                  deleteEnquiry(selectedEnquiry._id);
+                  deleteEnquiry(selectedEnquiry._id || selectedEnquiry.id);
                   setSelectedEnquiry(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"

@@ -42,7 +42,7 @@ export default function Header({ onToggleSidebar }) {
       {/* Right side: Quick Links, Profile */}
       <div className="flex items-center gap-3">
         <a
-          href="https://itpi-sports-frontend-fodq.vercel.app/"
+          href="https://itpi-frontend.vercel.app/"
           target="_blank"
           rel="noopener noreferrer"
           className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0f3d8c] hover:text-[#b70d2b] bg-blue-50/80 hover:bg-blue-100/70 rounded-lg border border-blue-200 transition-colors"

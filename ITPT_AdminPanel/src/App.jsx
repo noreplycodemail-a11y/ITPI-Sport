@@ -9,6 +9,7 @@ import ChapterNominationsPage from './pages/ChapterNominationsPage';
 import IndividualDelegatesPage from './pages/IndividualDelegatesPage';
 import ContactEnquiriesPage from './pages/ContactEnquiriesPage';
 import RegisteredLeaders from './pages/RegisteredLeaders';
+import GamesPage from './pages/GamesPage';
 
 // Guard: redirect to /login if no token in localStorage
 function ProtectedRoute({ children }) {
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="individual-delegates" element={<IndividualDelegatesPage />} />
           <Route path="enquiries" element={<ContactEnquiriesPage />} />
           <Route path="leaders" element={<RegisteredLeaders />} />
+          <Route path="games" element={<GamesPage />} />
         </Route>
 
         {/* Catch-all */}

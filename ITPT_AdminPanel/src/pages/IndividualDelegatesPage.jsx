@@ -1,13 +1,72 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   UserCheck, Search, Download,
   Eye, Phone, Mail, Users, BedDouble,
   Trophy, Trash2
 } from 'lucide-react';
-import {
-  fetchIndividualDelegates,
-  removeIndividualDelegate,
-} from '../api/registration.api';
+
+const INITIAL_DELEGATES = [
+  {
+    id: 'IND-001',
+    type: 'individual',
+    fullName: 'Aarav Sharma',
+    itpiNumber: 'ITPI/UP/1001',
+    chapter: 'Uttar Pradesh Chapter',
+    chapterCode: 'UP-01',
+    email: 'aarav.sharma@example.com',
+    mobile: '+91 98765 10001',
+    participationRole: 'playing',
+    tshirtSize: 'L',
+    selectedSports: ['cricket', 'badminton'],
+    accommodation: 'yes',
+    createdAt: '2025-01-12',
+  },
+  {
+    id: 'IND-002',
+    type: 'individual',
+    fullName: 'Meera Iyer',
+    itpiNumber: 'ITPI/MH/1002',
+    chapter: 'Maharashtra Chapter',
+    chapterCode: 'MH-02',
+    email: 'meera.iyer@example.com',
+    mobile: '+91 98765 10002',
+    participationRole: 'delegate',
+    tshirtSize: 'M',
+    selectedSports: [],
+    accommodation: 'no',
+    createdAt: '2025-01-13',
+  },
+  {
+    id: 'IND-003',
+    type: 'individual',
+    fullName: 'Rohan Verma',
+    itpiNumber: 'ITPI/KA/1003',
+    chapter: 'Karnataka Chapter',
+    chapterCode: 'KA-03',
+    email: 'rohan.verma@example.com',
+    mobile: '+91 98765 10003',
+    participationRole: 'playing',
+    tshirtSize: 'XL',
+    selectedSports: ['table-tennis', 'chess'],
+    accommodation: 'yes',
+    createdAt: '2025-01-14',
+  },
+  {
+    id: 'IND-004',
+    type: 'individual',
+    fullName: 'Sneha Patil',
+    itpiNumber: 'ITPI/TN/1004',
+    chapter: 'Tamil Nadu Chapter',
+    chapterCode: 'TN-04',
+    email: 'sneha.patil@example.com',
+    mobile: '+91 98765 10004',
+    participationRole: 'delegate',
+    tshirtSize: 'S',
+    selectedSports: [],
+    accommodation: 'no',
+    createdAt: '2025-01-15',
+  },
+];
 
 const SPORTS_MAP = {
   cricket: 'Cricket',
@@ -31,35 +90,13 @@ const formatDate = (value) => {
 };
 
 export default function IndividualDelegatesPage() {
-  const [delegates, setDelegates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [delegates, setDelegates] = useState(INITIAL_DELEGATES);
   const [activeTab, setActiveTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDelegate, setSelectedDelegate] = useState(null);
 
-  useEffect(() => {
-    const loadDelegates = async () => {
-      try {
-        setLoading(true);
-        const list = await fetchIndividualDelegates();
-        setDelegates(list);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load individual delegates');
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadDelegates();
-  }, []);
-
-  const deleteDelegate = async (id) => {
-    try {
-      await removeIndividualDelegate(id);
-      setDelegates((prev) => prev.filter((d) => d._id !== id));
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete delegate');
-    }
+  const deleteDelegate = (id) => {
+    setDelegates((prev) => prev.filter((d) => (d._id || d.id) !== id));
   };
 
   // Derived stats
@@ -176,12 +213,6 @@ export default function IndividualDelegatesPage() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-          {error}
-        </div>
-      )}
-
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
@@ -201,13 +232,7 @@ export default function IndividualDelegatesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan="10" className="py-12 text-center text-slate-400 text-sm">
-                    Loading individual delegates...
-                  </td>
-                </tr>
-              ) : filteredList.length === 0 ? (
+              {filteredList.length === 0 ? (
                 <tr>
                   <td colSpan="10" className="py-12 text-center text-slate-400 text-sm">
                     No individual delegate passes found matching the filters.
@@ -215,7 +240,7 @@ export default function IndividualDelegatesPage() {
                 </tr>
               ) : (
                 filteredList.map((del, idx) => (
-                  <tr key={del._id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={del._id || del.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
                       {idx + 1}
                     </td>
@@ -383,7 +408,7 @@ export default function IndividualDelegatesPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {
-                  deleteDelegate(selectedDelegate._id);
+                  deleteDelegate(selectedDelegate._id || selectedDelegate.id);
                   setSelectedDelegate(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"

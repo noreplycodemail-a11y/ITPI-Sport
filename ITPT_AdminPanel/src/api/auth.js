@@ -1,5 +1,14 @@
 import api, { TOKEN_KEY, USER_KEY } from './axios';
 
+const getInitials = (name) =>
+  String(name || '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase() || 'US';
+
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 
 export const getUser = () => {
@@ -15,18 +24,24 @@ export const isAuthenticated = () => Boolean(getToken());
 
 export const login = async (email, password) => {
   try {
-    const { data } = await api.post('/api/admin/login', { email, password });
-    if (data?.success && data?.token) {
+    const { data } = await api.post('/api/users/login', {
+      email: String(email || '').trim().toLowerCase(),
+      password,
+    });
+
+    if (data?.token && data?.user) {
+      const user = { ...data.user, avatar: getInitials(data.user.name) };
       localStorage.setItem(TOKEN_KEY, data.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-      return { success: true, user: data.user };
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+      return { success: true, user };
     }
+
     return { success: false, message: data?.message || 'Invalid email or password' };
   } catch (err) {
-    const message =
-      err.response?.data?.message ||
-      `Backend server is unreachable. Please make sure it is running.`;
-    return { success: false, message };
+    return {
+      success: false,
+      message: err.response?.data?.message || 'Server se connect nahi ho pa raha hai',
+    };
   }
 };
 

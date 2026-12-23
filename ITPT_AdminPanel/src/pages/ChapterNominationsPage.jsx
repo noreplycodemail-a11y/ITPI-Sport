@@ -1,13 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   ShieldCheck, Search, Download, 
   Eye, Phone, Mail, Building, Users, BedDouble, 
   Trophy, Trash2, X
 } from 'lucide-react';
-import {
-  fetchChapterNominations,
-  removeChapterNomination,
-} from '../api/registration.api';
+
+const INITIAL_CHAPTER_DATA = [
+  {
+    id: 'CH-001',
+    type: 'chapter',
+    chapter: 'Uttar Pradesh Chapter',
+    chapterCode: 'UP-01',
+    managerName: 'Ramesh Kumar Singh',
+    itpiNumber: 'ITPI/UP/2045',
+    mobile: '+91 98765 43210',
+    email: 'up.chapter@itpi.org.in',
+    squadSize: 24,
+    selectedSports: ['cricket', 'badminton', 'chess'],
+    accommodation: 'yes',
+    createdAt: '2025-01-12',
+  },
+  {
+    id: 'CH-002',
+    type: 'chapter',
+    chapter: 'Maharashtra Chapter',
+    chapterCode: 'MH-02',
+    managerName: 'Priya Deshmukh',
+    itpiNumber: 'ITPI/MH/3102',
+    mobile: '+91 98230 11223',
+    email: 'maharashtra@itpi.org.in',
+    squadSize: 18,
+    selectedSports: ['table-tennis', 'chess', 'carrom'],
+    accommodation: 'yes',
+    createdAt: '2025-01-14',
+  },
+  {
+    id: 'CH-003',
+    type: 'chapter',
+    chapter: 'Karnataka Chapter',
+    chapterCode: 'KA-03',
+    managerName: 'Suresh Nair',
+    itpiNumber: 'ITPI/KA/1876',
+    mobile: '+91 99001 55667',
+    email: 'karnataka@itpi.org.in',
+    squadSize: 12,
+    selectedSports: ['badminton', 'golf'],
+    accommodation: 'no',
+    createdAt: '2025-01-15',
+  },
+  {
+    id: 'CH-004',
+    type: 'chapter',
+    chapter: 'Tamil Nadu Chapter',
+    chapterCode: 'TN-04',
+    managerName: 'Lakshmi Narayanan',
+    itpiNumber: 'ITPI/TN/4221',
+    mobile: '+91 94440 77889',
+    email: 'tamilnadu@itpi.org.in',
+    squadSize: 20,
+    selectedSports: ['cricket', 'tug-of-war', 'marathon'],
+    accommodation: 'yes',
+    createdAt: '2025-01-16',
+  },
+];
 
 const SPORTS_MAP = {
   cricket: 'Cricket',
@@ -31,34 +86,12 @@ const formatDate = (value) => {
 };
 
 export default function ChapterNominationsPage() {
-  const [registrations, setRegistrations] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [registrations, setRegistrations] = useState(INITIAL_CHAPTER_DATA);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChapter, setSelectedChapter] = useState(null);
 
-  useEffect(() => {
-    const loadChapters = async () => {
-      try {
-        setLoading(true);
-        const list = await fetchChapterNominations();
-        setRegistrations(list);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load chapter nominations');
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadChapters();
-  }, []);
-
-  const deleteRegistration = async (id) => {
-    try {
-      await removeChapterNomination(id);
-      setRegistrations((prev) => prev.filter((r) => r._id !== id));
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete chapter nomination');
-    }
+  const deleteRegistration = (id) => {
+    setRegistrations((prev) => prev.filter((r) => (r._id || r.id) !== id));
   };
 
   const chapterRegistrations = registrations;
@@ -194,12 +227,6 @@ export default function ChapterNominationsPage() {
         </div>
       </div>
 
-      {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-          {error}
-        </div>
-      )}
-
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
@@ -217,13 +244,7 @@ export default function ChapterNominationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan="8" className="py-12 text-center text-slate-400 text-sm">
-                    Loading chapter nominations...
-                  </td>
-                </tr>
-              ) : filteredList.length === 0 ? (
+              {filteredList.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="py-12 text-center text-slate-400 text-sm">
                     No chapter nominations found matching the search.
@@ -231,7 +252,7 @@ export default function ChapterNominationsPage() {
                 </tr>
               ) : (
                 filteredList.map((chapter, idx) => (
-                  <tr key={chapter._id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={chapter._id || chapter.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
                       {idx + 1}
                     </td>
@@ -382,7 +403,7 @@ export default function ChapterNominationsPage() {
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => {
-                  deleteRegistration(selectedChapter._id);
+                  deleteRegistration(selectedChapter._id || selectedChapter.id);
                   setSelectedChapter(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"

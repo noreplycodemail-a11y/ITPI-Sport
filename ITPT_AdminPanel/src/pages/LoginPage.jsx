@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
-// import { login } from '../api/auth';
 import logoImg from '../assets/images/logo.png';
 import { login } from '../api/auth';
 
@@ -13,7 +12,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
-  const location = useLocation();
+  const location = useLocation( );
   const from = location.state?.from?.pathname || '/';
 
   const handleSubmit = async (e) => {

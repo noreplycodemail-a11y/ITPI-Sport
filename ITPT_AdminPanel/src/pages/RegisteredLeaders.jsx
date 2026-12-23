@@ -1,42 +1,44 @@
-import React, { useState, useEffect } from "react";
-import { fetchTeamLeaders, removeTeamLeader } from "../api/teamLeader.api";
+import React, { useState } from "react";
+import { CircleCheck, CalendarCheck, CalendarX, CircleX } from "lucide-react";
+
+const DUMMY_LEADERS = [
+  {
+    _id: "1",
+    name: "TPr. Rahul sdsjdhsk",
+    email: "rahul@itpi.org.in",
+    tournament: "Cricket (Men)",
+    region: "Uttar Pradesh Regional Chapter (Host)",
+    createdAt: "2026-12-20T10:30:00.000Z",
+  },
+  {
+    _id: "2",
+    name: "TPr. Priya Verma",
+    email: "priya@itpi.org.in",
+    tournament: "Badminton",
+    region: "Maharashtra Regional Chapter (Mumbai & Nagpur)",
+    createdAt: "2026-12-19T14:15:00.000Z",
+  },
+  {
+    _id: "3",
+    name: "TPr. Amit Patel",
+    email: "amit@itpi.org.in",
+    tournament: "Chess",
+    region: "Gujarat Regional Chapter",
+    createdAt: "2026-12-18T09:00:00.000Z",
+  },
+];
 
 export default function RegisteredLeaders() {
-  const [leaders, setLeaders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [leaders, setLeaders] = useState(DUMMY_LEADERS);
   const [search, setSearch] = useState("");
   const [selectedLeader, setSelectedLeader] = useState(null);
 
-  useEffect(() => {
-    const loadLeaders = async () => {
-      try {
-        setLoading(true);
-        const list = await fetchTeamLeaders();
-        setLeaders(list);
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load team leaders");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadLeaders();
-  }, []);
-
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     if (!window.confirm("Pakka delete karna hai?")) return;
-    try {
-      await removeTeamLeader(id);
-      setLeaders((prev) => prev.filter((l) => l._id !== id));
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to delete team leader");
-    }
+    setLeaders((prev) => prev.filter((l) => l._id !== id));
   };
 
-  // 👇 Verify button handler - future approval logic yahan aayega
   const handleVerify = (leader) => {
-    // TODO: future mein yahan approval API call karo
-    // Example: await approveTeamLeader(leader._id);
     console.log("Verify clicked for:", leader.name, leader._id);
     alert(`${leader.name} to be verified (future implementation)`);
   };
@@ -73,18 +75,8 @@ export default function RegisteredLeaders() {
         />
       </div>
 
-      {error && (
-        <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold">
-          {error}
-        </div>
-      )}
-
       {/* Table */}
-      {loading ? (
-        <div className="text-center py-12 text-slate-500 text-sm">
-          Loading team leaders...
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="text-center py-12 text-slate-500 text-sm">
           No team leaders found
         </div>
@@ -93,59 +85,75 @@ export default function RegisteredLeaders() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 border-b border-slate-200">
-                <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-3 font-bold">Sr. No.</th>
-                  <th className="px-4 py-3 font-bold">Name</th>
-                  <th className="px-4 py-3 font-bold">Email</th>
-                  <th className="px-4 py-3 font-bold">Tournament</th>
-                  <th className="px-4 py-3 font-bold">Region</th>
-                  <th className="px-4 py-3 font-bold">Registered</th>
-                  <th className="px-4 py-3 font-bold text-right">Action</th>
+                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500">
+                  <th className="px-3 py-2 font-bold">Sr. No.</th>
+                  <th className="px-3 py-2 font-bold">Name</th>
+                  <th className="px-3 py-2 font-bold">Email</th>
+                  <th className="px-3 py-2 font-bold">Tournament</th>
+                  <th className="px-3 py-2 font-bold">Region</th>
+                  <th className="px-3 py-2 font-bold">Registered</th>
+                  <th className="px-3 py-2 font-bold text-right w-44">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtered.map((l, idx) => (
                   <tr key={l._id} className="hover:bg-slate-50/60 transition">
-                    <td className="px-4 py-3 font-semibold text-slate-500">
+                    <td className="px-3 py-2.5 font-semibold text-slate-500">
                       {idx + 1}
                     </td>
-                    <td className="px-4 py-3 font-bold text-slate-900">
+                    <td className="px-3 py-2.5 font-bold text-slate-900">
                       {l.name}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{l.email}</td>
-                    <td className="px-4 py-3 text-slate-700">{l.tournament}</td>
-                    <td className="px-4 py-3 text-slate-700">{l.region}</td>
-                    <td className="px-4 py-3 text-slate-500 text-xs">
+                    <td className="px-3 py-2.5 text-slate-600">{l.email}</td>
+                    <td className="px-3 py-2.5 text-slate-700">{l.tournament}</td>
+                    <td className="px-3 py-2.5 text-slate-700">{l.region}</td>
+                    <td className="px-3 py-2.5 text-slate-500 text-[11px]">
                       {new Date(l.createdAt).toLocaleDateString("en-IN", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
                       })}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {/* View Button */}
+                    <td className="px-3 py-2.5 text-right w-44">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {/* View — CircleCheck */}
                         <button
                           onClick={() => setSelectedLeader(l)}
-                          className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-bold transition cursor-pointer"
+                          title="View"
+                          aria-label="View"
+                          className="p-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition cursor-pointer"
                         >
-                          View
+                          <CircleCheck size={14} strokeWidth={2} />
                         </button>
 
-                        {/* Verify Button */}
+                        {/* Verify — CalendarCheck */}
                         <button
                           onClick={() => handleVerify(l)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 text-xs font-bold transition cursor-pointer"
+                          title="Verify"
+                          aria-label="Verify"
+                          className="p-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-600 transition cursor-pointer"
                         >
-                          Verify
+                          <CalendarCheck size={14} strokeWidth={2} />
                         </button>
 
-                        {/* Delete Button */}
+                        {/* Reject / Cancel — CalendarX */}
+                        <button
+                          onClick={() => handleVerify(l)}
+                          title="Reject"
+                          aria-label="Reject"
+                          className="p-1.5 rounded-md bg-red-50 hover:bg-red-100 text-red-500 transition cursor-pointer"
+                        >
+                          <CalendarX size={14} strokeWidth={2} />
+                        </button>
+
+                        {/* Delete — CircleX */}
                         <button
                           onClick={() => handleDelete(l._id)}
-                          className="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition cursor-pointer"
+                          title="Delete"
+                          aria-label="Delete"
+                          className="p-1.5 rounded-md bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
                         >
-                          Delete
+                          <CircleX size={14} strokeWidth={2} />
                         </button>
                       </div>
                     </td>

@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ShieldCheck, UserCheck, MessageSquare,
-  LogOut, X, PanelLeftOpen
+  LogOut, X, PanelLeftOpen, Trophy
 } from 'lucide-react';
 import logoImg from '../../assets/images/logo.png';
 import { logout, getUser } from '../../api/auth';
@@ -53,6 +53,11 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
       icon: ShieldCheck,
       badge: STATS.chapters > 0 ? `${STATS.chapters}` : null,
       badgeColor: 'bg-blue-600/60 text-white font-bold',
+    },
+    {
+      to: '/games',
+      label: 'Manage Games',
+      icon: Trophy,
     },
     // {
     //   to: '/individual-delegates',

@@ -9,7 +9,6 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Attach JWT to every request
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) {
@@ -18,7 +17,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// On 401 → clear auth and redirect to login
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -33,5 +31,5 @@ api.interceptors.response.use(
   }
 );
 
-export { TOKEN_KEY, USER_KEY, API_BASE_URL };
+export { TOKEN_KEY, USER_KEY };
 export default api;
