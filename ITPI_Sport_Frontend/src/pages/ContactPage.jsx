@@ -12,7 +12,6 @@ import {
   ITPI_PHONE_NUMBER,
   ITPI_WHATSAPP_LINK
 } from '../constants/contactLinks';
-import { submitContactEnquiry } from '../api/contactApi';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -26,8 +25,6 @@ export default function ContactPage() {
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
   const [activeFaq, setActiveFaq] = useState(null);
 
   // Email Regex Validator
@@ -95,9 +92,8 @@ export default function ContactPage() {
   };
 
   // Form Submission
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitError('');
 
     // Validate all fields
     const newErrors = {};
@@ -127,15 +123,7 @@ export default function ContactPage() {
       return;
     }
 
-    try {
-      setIsSubmitting(true);
-      await submitContactEnquiry(formData);
-      setSubmitted(true);
-    } catch (err) {
-      setSubmitError(err.message || 'Unable to submit right now. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    setSubmitted(true);
   };
 
   const faqs = [
@@ -343,12 +331,7 @@ export default function ContactPage() {
                       <option value="Airport / Station Transit Assistance">Airport / Station Transit Assistance</option>
                       <option value="Sponsorship & Exhibition Stalls">Sponsorship &amp; Exhibition Stalls</option>
                     </select>
-                    <p className="text-[10px] text-slate-500">
-                      For a new contingent nomination, use the{' '}
-                      <Link to="/register" className="font-semibold text-[#0F3D8C] hover:underline">
-                        Registration Portal
-                      </Link>.
-                    </p>
+                    
                   </div>
                 </div>
 
@@ -380,25 +363,17 @@ export default function ContactPage() {
                   )}
                 </div>
 
-                {submitError && (
-                  <p role="alert" className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{submitError}</span>
-                  </p>
-                )}
-
                 {/* Submit CTA */}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-red-950/20 hover:-translate-y-0.5 transition cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-red-950/20 hover:-translate-y-0.5 transition cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  <span>{isSubmitting ? 'Submitting...' : 'Submit Inquiry to Secretariat'}</span>
+                  <span>Submit Inquiry to Secretariat</span>
                 </button>
 
                 <p className="text-[11px] text-slate-500 text-center">
-                  Official responses are typically sent within 24 working hours. Urgent matters can call the helpline below.
+                  Official responses are typically sent within 24 working hours. Urgent matters can call the helpline number.
                 </p>
 
               </form>

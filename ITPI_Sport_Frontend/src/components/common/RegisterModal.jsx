@@ -15,20 +15,8 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { CONTINGENTS_LIST } from '../../data/eventData';
-import { registerTeamLeader } from '../../api/teamLeaderApi';
-
-const TOURNAMENTS_10 = [
-  'Cricket (Men)',
-  'Cricket (Women)',
-  'Badminton',
-  'Table Tennis',
-  'Chess',
-  'Carrom',
-  'Golf',
-  'Tug of War',
-  'Sudoku & Logic',
-  '5K Heritage Marathon',
-];
+import { fetchActiveGames } from '../../api/gameApi';
+import { registerTeamLeader } from '../../api/userApi';
 
 const INITIAL_FORM = {
   tournament: '',
@@ -40,6 +28,8 @@ const INITIAL_FORM = {
 
 export default function RegisterModal({ isOpen, onClose }) {
   const [formData, setFormData] = useState(INITIAL_FORM);
+  const [games, setGames] = useState([]);
+  const [loadingGames, setLoadingGames] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,6 +38,20 @@ export default function RegisterModal({ isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen) return;
+
+    const loadGames = async () => {
+      try {
+        setLoadingGames(true);
+        const list = await fetchActiveGames();
+        setGames(list);
+      } catch {
+        setGames([]);
+      } finally {
+        setLoadingGames(false);
+      }
+    };
+    loadGames();
+
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -66,6 +70,9 @@ export default function RegisterModal({ isOpen, onClose }) {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const selectedGameName =
+    games.find((g) => g._id === formData.tournament)?.name || '';
 
   const handleClose = () => {
     setError('');
@@ -110,14 +117,17 @@ export default function RegisterModal({ isOpen, onClose }) {
       setIsSubmitting(true);
       await registerTeamLeader({
         name: formData.name.trim(),
-        email: formData.email.trim(),
+        email: formData.email.trim().toLowerCase(),
         password: formData.password,
-        tournament: formData.tournament,
+        role: 'Teamleader',
+        game: formData.tournament,
         region: formData.region,
       });
       setSuccess(true);
     } catch (err) {
-      setError(err.message || 'Registration failed. Please try again.');
+      setError(
+        err.response?.data?.message || 'Registration failed. Please try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -173,7 +183,7 @@ export default function RegisterModal({ isOpen, onClose }) {
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
                 <strong>{formData.name}</strong> has been registered as Team Leader for{' '}
-                <strong>{formData.tournament}</strong> representing{' '}
+                <strong>{selectedGameName}</strong> representing{' '}
                 <strong>{formData.region}</strong>.
               </p>
             </div>
@@ -226,7 +236,7 @@ export default function RegisterModal({ isOpen, onClose }) {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="leader@itpi.org.in"
+                    placeholder="E-mail"
                     className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:border-[#0F3D8C] focus:outline-none transition"
                   />
                 </div>
@@ -280,12 +290,13 @@ export default function RegisterModal({ isOpen, onClose }) {
                   >
                     <span
                       className={`truncate block ${
-                        formData.tournament
+                        selectedGameName
                           ? 'text-slate-900 font-semibold'
                           : 'text-slate-500 font-medium'
                       }`}
                     >
-                      {formData.tournament || '-- Choose Game --'}
+                      {selectedGameName ||
+                        (loadingGames ? 'Loading games...' : '-- Choose Game --')}
                     </span>
                   </button>
                   <ChevronDown
@@ -295,23 +306,33 @@ export default function RegisterModal({ isOpen, onClose }) {
                   />
                   {openDropdown === 'tournament' && (
                     <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl bg-white border border-slate-200 shadow-xl max-h-48 overflow-y-auto py-1">
-                      {TOURNAMENTS_10.map((sport) => {
-                        const isSelected = formData.tournament === sport;
-                        return (
-                          <button
-                            key={sport}
-                            type="button"
-                            onClick={() => selectOption('tournament', sport)}
-                            className={`w-full px-3.5 py-2 text-left text-sm transition cursor-pointer ${
-                              isSelected
-                                ? 'bg-[#0F3D8C] text-white font-bold'
-                                : 'text-slate-800 hover:bg-blue-50 font-medium'
-                            }`}
-                          >
-                            {sport}
-                          </button>
-                        );
-                      })}
+                      {loadingGames ? (
+                        <div className="px-3.5 py-2 text-xs text-slate-500">
+                          Loading games...
+                        </div>
+                      ) : games.length === 0 ? (
+                        <div className="px-3.5 py-2 text-xs text-slate-500">
+                          No active games found
+                        </div>
+                      ) : (
+                        games.map((game) => {
+                          const isSelected = formData.tournament === game._id;
+                          return (
+                            <button
+                              key={game._id}
+                              type="button"
+                              onClick={() => selectOption('tournament', game._id)}
+                              className={`w-full px-3.5 py-2 text-left text-sm transition cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#0F3D8C] text-white font-bold'
+                                  : 'text-slate-800 hover:bg-blue-50 font-medium'
+                              }`}
+                            >
+                              {game.name}
+                            </button>
+                          );
+                        })
+                      )}
                     </div>
                   )}
                 </div>
