@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ShieldCheck, UserCheck, MessageSquare,
-  LogOut, X, PanelLeftOpen, Trophy
+  LogOut, X, PanelLeftOpen, Trophy, Users
 } from 'lucide-react';
 import logoImg from '../../assets/images/logo.png';
 import { logout, getUser } from '../../api/auth';
@@ -39,42 +39,43 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
     navigate('/login', { replace: true });
   };
 
-  const navItems = [
-    { to: '/dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
-    {
-      to: '/enquiries',
-      label: 'Contact Enquiries',
-      icon: MessageSquare,
-      badge: STATS.totalEnquiries > 0 ? `${STATS.totalEnquiries}` : null,
-      badgeColor: 'bg-amber-400 text-slate-900 font-bold',
-    },
-    {
-      to: '/leaders',
-      label: 'Registered Leaders',
-      icon: UserCheck,
-      badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
-      badgeColor: 'bg-purple-600/60 text-white font-bold',
-    },
-    // {
-    //   to: '/chapter-nominations',
-    //   label: 'Chapter Nominations',
-    //   icon: ShieldCheck,
-    //   badge: STATS.chapters > 0 ? `${STATS.chapters}` : null,
-    //   badgeColor: 'bg-blue-600/60 text-white font-bold',
-    // },
-    {
-      to: '/games',
-      label: 'Manage Games',
-      icon: Trophy,
-    },
-    // {
-    //   to: '/individual-delegates',
-    //   label: 'Individual Delegates',
-    //   icon: UserCheck,
-    //   badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
-    //   badgeColor: 'bg-purple-600/60 text-white font-bold',
-    // },
-  ];
+  const isAdmin = CURRENT_USER?.role === 'Admin';
+
+  const navItems = isAdmin
+    ? [
+        { to: '/dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
+        {
+          to: '/enquiries',
+          label: 'Contact Enquiries',
+          icon: MessageSquare,
+          badge: STATS.totalEnquiries > 0 ? `${STATS.totalEnquiries}` : null,
+          badgeColor: 'bg-amber-400 text-slate-900 font-bold',
+        },
+        {
+          to: '/leaders',
+          label: 'Registered Leaders',
+          icon: UserCheck,
+          badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
+          badgeColor: 'bg-purple-600/60 text-white font-bold',
+        },
+        {
+          to: '/games',
+          label: 'Manage Games',
+          icon: Trophy,
+        },
+        {
+          to: '/players',
+          label: 'Manage Players',
+          icon: Users,
+        },
+      ]
+    : [
+        {
+          to: '/players',
+          label: 'My Team Players',
+          icon: Users,
+        },
+      ];
 
   const hideOnCollapse = isCollapsed ? 'lg:hidden' : '';
 

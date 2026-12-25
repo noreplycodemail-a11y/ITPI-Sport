@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Eye, CalendarCheck, Trash2 } from "lucide-react";
 import { confirmAction, showSuccess, showInfo } from "../utils/sweetAlert";
-import { fetchTeamLeaders } from "../api/user.api";
+import { fetchTeamLeaders, verifyUser  } from "../api/user.api";
 
 export default function RegisteredLeaders() {
   const [leaders, setLeaders] = useState([]);
@@ -35,9 +35,39 @@ export default function RegisteredLeaders() {
     showSuccess("Deleted!", "Team leader removed.");
   };
 
-  const handleVerify = (leader) => {
-    showInfo("Verification Pending", `${leader.name} to be verified (future implementation)`);
-  };
+  const handleVerify = async (leader) => {
+  const confirmed = await confirmAction({
+    title: leader.isVerified ? "Unverify Leader?" : "Verify Leader?",
+    text: leader.isVerified
+      ? `Are you sure you want to unverify ${leader.name}?`
+      : `Are you sure you want to verify ${leader.name}?`,
+  });
+
+  if (!confirmed) return;
+
+  try {
+    const data = await verifyUser(leader._id);
+
+    setLeaders((prev) =>
+      prev.map((l) =>
+        l._id === leader._id
+          ? { ...l, isVerified: data.isVerified }
+          : l
+      )
+    );
+
+    showSuccess(
+      "Success!",
+      data.message
+    );
+
+  } catch (error) {
+    showInfo(
+      "Error",
+      error.response?.data?.message || "Failed to update verification status"
+    );
+  }
+};
 
   const filtered = leaders.filter((l) => {
     const q = search.toLowerCase();
@@ -134,13 +164,17 @@ export default function RegisteredLeaders() {
 
                         {/* Verify — CalendarCheck */}
                         <button
-                          onClick={() => handleVerify(l)}
-                          title="Verify"
-                          aria-label="Verify"
-                          className="p-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition cursor-pointer"
-                        >
-                          <CalendarCheck size={14} strokeWidth={2} />
-                        </button>
+  onClick={() => handleVerify(l)}
+  title={l.isVerified ? "Unverify" : "Verify"}
+  aria-label={l.isVerified ? "Unverify" : "Verify"}
+  className={`p-1.5 rounded-md transition cursor-pointer ${
+    l.isVerified
+      ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+      : "bg-amber-50 text-amber-600 hover:bg-amber-100"
+  }`}
+>
+  <CalendarCheck size={14} strokeWidth={2} />
+</button>
 
                         {/* Delete — Dustbin (Trash2) */}
                         <button

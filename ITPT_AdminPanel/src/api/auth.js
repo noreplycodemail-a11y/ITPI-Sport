@@ -40,7 +40,7 @@ export const login = async (email, password) => {
   } catch (err) {
     return {
       success: false,
-      message: err.response?.data?.message || 'Server se connect nahi ho pa raha hai',
+      message: err.response?.data?.message || 'Not connected to server. Please try again later.',
     };
   }
 };

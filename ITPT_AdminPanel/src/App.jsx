@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { isAuthenticated } from './api/auth';
+import { isAuthenticated, getUser } from './api/auth';
 
 import AdminLayout from './components/layout/AdminLayout';
 import LoginPage from './pages/LoginPage';
@@ -10,8 +10,11 @@ import IndividualDelegatesPage from './pages/IndividualDelegatesPage';
 import ContactEnquiriesPage from './pages/ContactEnquiriesPage';
 import RegisteredLeaders from './pages/RegisteredLeaders';
 import GamesPage from './pages/GamesPage';
+import PlayersPage from './pages/PlayersPage';
 
-// Guard: redirect to /login if no token in localStorage
+const getDefaultPath = () =>
+  getUser()?.role === 'Teamleader' ? '/players' : '/dashboard';
+
 function ProtectedRoute({ children }) {
   if (!isAuthenticated()) {
     return <Navigate to="/login" replace />;
@@ -19,10 +22,16 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-// Guard: redirect logged-in users away from /login
+function AdminRoute({ children }) {
+  if (getUser()?.role !== 'Admin') {
+    return <Navigate to="/players" replace />;
+  }
+  return children;
+}
+
 function PublicRoute({ children }) {
   if (isAuthenticated()) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={getDefaultPath()} replace />;
   }
   return children;
 }
@@ -31,7 +40,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Auth Route */}
         <Route
           path="/login"
           element={
@@ -41,7 +49,6 @@ export default function App() {
           }
         />
 
-        {/* Protected Admin Routes */}
         <Route
           path="/"
           element={
@@ -50,17 +57,17 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="chapter-nominations" element={<ChapterNominationsPage />} />
-          <Route path="individual-delegates" element={<IndividualDelegatesPage />} />
-          <Route path="enquiries" element={<ContactEnquiriesPage />} />
-          <Route path="leaders" element={<RegisteredLeaders />} />
-          <Route path="games" element={<GamesPage />} />
+          <Route index element={<Navigate to={getDefaultPath()} replace />} />
+          <Route path="dashboard" element={<AdminRoute><DashboardPage /></AdminRoute>} />
+          <Route path="chapter-nominations" element={<AdminRoute><ChapterNominationsPage /></AdminRoute>} />
+          <Route path="individual-delegates" element={<AdminRoute><IndividualDelegatesPage /></AdminRoute>} />
+          <Route path="enquiries" element={<AdminRoute><ContactEnquiriesPage /></AdminRoute>} />
+          <Route path="leaders" element={<AdminRoute><RegisteredLeaders /></AdminRoute>} />
+          <Route path="games" element={<AdminRoute><GamesPage /></AdminRoute>} />
+          <Route path="players" element={<PlayersPage />} />
         </Route>
 
-        {/* Catch-all */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to={getDefaultPath()} replace />} />
       </Routes>
     </BrowserRouter>
   );

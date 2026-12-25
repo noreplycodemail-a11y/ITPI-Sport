@@ -33,7 +33,7 @@ export default function Header({ onToggleSidebar }) {
             Lucknow 2027
           </span>
           <span className="text-slate-300 text-xs hidden sm:inline">|</span>
-          <span className="text-xs font-semibold text-slate-600 hidden sm:inline">
+          <span className="text-xs font-bold text-slate-600 hidden sm:inline">
             2nd ITPI National Sports Meet • Organizing Secretariat
           </span>
         </div>

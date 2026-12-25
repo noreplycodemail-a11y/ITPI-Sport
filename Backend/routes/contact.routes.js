@@ -4,12 +4,12 @@ import {
   getAllContacts,
   deleteContact,
 } from "../controllers/contact.controller.js";
-import authMiddleware from "../middleware/auth.middleware.js";
+import authMiddleware, { adminOnly } from "../middleware/auth.middleware.js";
 
 const contactRouter = express.Router();
 
 contactRouter.post("/create", createContact);
-contactRouter.get("/get", authMiddleware, getAllContacts);
-contactRouter.delete("/delete/:id", authMiddleware, deleteContact);
+contactRouter.get("/get", authMiddleware, adminOnly, getAllContacts);
+contactRouter.delete("/delete/:id", authMiddleware, adminOnly, deleteContact);
 
 export default contactRouter;

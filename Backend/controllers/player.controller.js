@@ -33,6 +33,9 @@ export const createPlayer = async (req, res) => {
       addedBy,
     });
 
+    await player.populate("game", "name");
+    await player.populate("addedBy", "name email role region");
+
     res.status(201).json({ message: "Player added successfully", player });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });
@@ -98,6 +101,8 @@ export const updatePlayer = async (req, res) => {
     }
 
     await player.save();
+    await player.populate("game", "name");
+    await player.populate("addedBy", "name email role region");
     res.status(200).json({ message: "Player updated successfully", player });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });

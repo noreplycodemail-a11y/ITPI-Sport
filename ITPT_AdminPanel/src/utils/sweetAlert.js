@@ -3,7 +3,7 @@ import Swal from 'sweetalert2';
 export const confirmAction = async ({
   title = 'Are you sure?',
   text = 'This action cannot be undone.',
-  confirmText = 'Yes, Delete',
+  confirmText = 'Yes ',
   confirmColor = '#dc2626',
   icon = 'warning',
 } = {}) => {

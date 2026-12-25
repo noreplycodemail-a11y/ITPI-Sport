@@ -26,7 +26,8 @@ export default function LoginPage() {
 
     if (res.success) {
       await showSuccess('Welcome Back!', `Signed in as ${res.user?.name || 'Admin'}`);
-      navigate(from, { replace: true });
+      const target = res.user?.role === 'Teamleader' ? '/players' : '/dashboard';
+      navigate(target, { replace: true });
     } else {
       setError(res.message);
     }

@@ -63,7 +63,9 @@ export const userLogin = async (req, res) => {
         .json({ message: "Email and password are required" });
     }
 
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email })
+      .select("+password")
+      .populate("game", "name");
     if (!user) {
       return res.status(400).json({ message: "Invalid email or password" });
     }
@@ -90,7 +92,8 @@ export const userLogin = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        // region: user.region,
+        game: user.game,
+        region: user.region,
       },
       token,
     });
@@ -118,14 +121,44 @@ export const getTeamLeaders = async (req, res) => {
   }
 };
 
-export const verifyUser = async (req, res) =>  {
-  try {
 
-    // admin , team leader ko isVerified true krega
-    // iske liye patch api bnana hai
-  }catch (error) {
-    res
-      .status(500)
-      .json({ message: "Internal Server Error", error: error.message });
+
+
+export const verifyUser = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const admin = req.user;
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
+    if (!admin || admin.role !== "Admin") {
+      return res.status(403).json({
+        message: "You are not authorized to verify users",
+      });
+    }
+
+    const user = await User.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    user.isVerified = !user.isVerified;
+    await user.save();
+
+    return res.status(200).json({
+      message: `User verification status updated to ${user.isVerified}`,
+      isVerified: user.isVerified,
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal Server Error",
+      error: error.message,
+    });
   }
-}
+};
+
+
