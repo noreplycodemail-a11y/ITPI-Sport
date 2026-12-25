@@ -1,47 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MessageSquare, Search, Download, Trash2, Eye,
   Phone, Mail, Filter, ChevronDown, X
 } from 'lucide-react';
-
-const INITIAL_ENQUIRIES = [
-  {
-    id: 'TKT-001',
-    fullName: 'Rahul Mehta',
-    email: 'rahul.mehta@example.com',
-    phone: '+91 98765 20001',
-    queryTopic: 'Registration Help',
-    message: 'I am unable to complete my team registration. Please guide.',
-    createdAt: '2025-01-12',
-  },
-  {
-    id: 'TKT-002',
-    fullName: 'Anita Desai',
-    email: 'anita.desai@example.com',
-    phone: '+91 98765 20002',
-    queryTopic: 'Accommodation & Hotel Bookings',
-    message: 'We need 4 twin-sharing rooms for our Karnataka squad from 8th to 10th January.',
-    createdAt: '2025-01-13',
-  },
-  {
-    id: 'TKT-003',
-    fullName: 'Vikram Rao',
-    email: 'vikram.rao@example.com',
-    phone: '',
-    queryTopic: 'Sports Rules & Discipline Regulations',
-    message: 'Please clarify the age eligibility criteria for the sports events.',
-    createdAt: '2025-01-14',
-  },
-  {
-    id: 'TKT-004',
-    fullName: 'Sunita Kulkarni',
-    email: 'sunita.k@example.com',
-    phone: '+91 98765 20004',
-    queryTopic: 'Sponsorship & Exhibition Stalls',
-    message: 'Our company is interested in an exhibition stall. Kindly share details.',
-    createdAt: '2025-01-15',
-  },
-];
+import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
+import { fetchContacts, removeContact } from '../api/contact.api';
 
 const formatDate = (value) => {
   if (!value) return 'N/A';
@@ -73,17 +36,48 @@ const normalizeTopic = (topic) => {
 };
 
 export default function ContactEnquiriesPage() {
-  const [enquiries, setEnquiries] = useState(INITIAL_ENQUIRIES);
+  const [enquiries, setEnquiries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All Categories');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
-  const deleteEnquiry = (id) => {
-    setEnquiries((prev) => prev.filter((e) => (e._id || e.id) !== id));
+  useEffect(() => {
+    const loadContacts = async () => {
+      try {
+        setLoading(true);
+        const list = await fetchContacts();
+        setEnquiries(list);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to load enquiries');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadContacts();
+  }, []);
+
+  const deleteEnquiry = async (id) => {
+    const confirmed = await confirmAction({
+      title: 'Delete Enquiry?',
+      text: 'This contact enquiry will be removed.',
+    });
+    if (!confirmed) return false;
+
+    try {
+      await removeContact(id);
+      setEnquiries((prev) => prev.filter((e) => e._id !== id));
+      showSuccess('Deleted!', 'Enquiry removed.');
+      return true;
+    } catch (err) {
+      showError('Error', err.response?.data?.message || 'Failed to delete enquiry');
+      return false;
+    }
   };
 
   const totalInquiries = enquiries.length;
-  const phoneContacts = enquiries.filter((e) => e.phone).length;
+  const phoneContacts = enquiries.filter((e) => e.number).length;
 
   // Filter by category + search
   const filteredEnquiries = enquiries.filter((item) => {
@@ -93,7 +87,7 @@ export default function ContactEnquiriesPage() {
     }
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return [item.fullName, item.email, item.phone, item.queryTopic, item.message]
+    return [item.name, item.email, item.number, item.queryTopic, item.message]
       .some((f) => (f || '').toLowerCase().includes(q));
   });
 
@@ -105,9 +99,9 @@ export default function ContactEnquiriesPage() {
     ];
     const rows = filteredEnquiries.map((e, idx) => [
       idx + 1,
-      `"${e.fullName}"`,
+      `"${e.name}"`,
       e.email,
-      e.phone || 'N/A',
+      e.number || 'N/A',
       `"${normalizeTopic(e.queryTopic)}"`,
       `"${(e.message || '').replace(/"/g, '""')}"`,
       formatDate(e.createdAt),
@@ -227,6 +221,12 @@ export default function ContactEnquiriesPage() {
         )}
       </div>
 
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {error}
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
@@ -242,7 +242,13 @@ export default function ContactEnquiriesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredEnquiries.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
+                    Loading enquiries...
+                  </td>
+                </tr>
+              ) : filteredEnquiries.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
                     No contact inquiries found matching the filters.
@@ -250,7 +256,7 @@ export default function ContactEnquiriesPage() {
                 </tr>
               ) : (
                 filteredEnquiries.map((item, idx) => (
-                  <tr key={item._id || item.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
                       {idx + 1}
                     </td>
@@ -260,13 +266,13 @@ export default function ContactEnquiriesPage() {
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-sm text-slate-900">{item.fullName}</div>
+                      <div className="font-bold text-sm text-slate-900">{item.name}</div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5 flex-wrap">
                         <span className="text-[#0f3d8c]">{item.email}</span>
-                        {item.phone && (
+                        {item.number && (
                           <>
                             <span className="text-slate-300">•</span>
-                            <span className="font-mono text-slate-600">{item.phone}</span>
+                            <span className="font-mono text-slate-600">{item.number}</span>
                           </>
                         )}
                       </div>
@@ -313,7 +319,7 @@ export default function ContactEnquiriesPage() {
                   </span>
                 </div>
                 <h2 className="font-serif text-2xl font-bold text-slate-900 mt-2">
-                  {selectedEnquiry.fullName}
+                  {selectedEnquiry.name}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">Submitted on {formatDate(selectedEnquiry.createdAt)}</p>
               </div>
@@ -328,7 +334,7 @@ export default function ContactEnquiriesPage() {
             <div className="p-6 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <InfoBox label="Full Name">
-                  <strong className="text-slate-900 text-sm font-bold">{selectedEnquiry.fullName}</strong>
+                  <strong className="text-slate-900 text-sm font-bold">{selectedEnquiry.name}</strong>
                 </InfoBox>
                 <InfoBox label="Email Address">
                   <a href={`mailto:${selectedEnquiry.email}`} className="font-bold text-[#0f3d8c] hover:underline flex items-center gap-1">
@@ -340,10 +346,10 @@ export default function ContactEnquiriesPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <InfoBox label="WhatsApp / Mobile No.">
-                  {selectedEnquiry.phone ? (
-                    <a href={`tel:${selectedEnquiry.phone}`} className="font-bold text-slate-900 hover:underline flex items-center gap-1">
+                  {selectedEnquiry.number ? (
+                    <a href={`tel:${selectedEnquiry.number}`} className="font-bold text-slate-900 hover:underline flex items-center gap-1">
                       <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{selectedEnquiry.phone}</span>
+                      <span>{selectedEnquiry.number}</span>
                     </a>
                   ) : (
                     <span className="font-medium text-slate-400 italic">Not provided</span>
@@ -368,9 +374,9 @@ export default function ContactEnquiriesPage() {
 
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
-                onClick={() => {
-                  deleteEnquiry(selectedEnquiry._id || selectedEnquiry.id);
-                  setSelectedEnquiry(null);
+                onClick={async () => {
+                  const deleted = await deleteEnquiry(selectedEnquiry._id);
+                  if (deleted) setSelectedEnquiry(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"
               >

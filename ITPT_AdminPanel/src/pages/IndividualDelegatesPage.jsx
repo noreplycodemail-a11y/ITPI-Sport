@@ -4,6 +4,7 @@ import {
   Eye, Phone, Mail, Users, BedDouble,
   Trophy, Trash2
 } from 'lucide-react';
+import { confirmAction, showSuccess } from '../utils/sweetAlert';
 
 const INITIAL_DELEGATES = [
   {
@@ -95,8 +96,15 @@ export default function IndividualDelegatesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDelegate, setSelectedDelegate] = useState(null);
 
-  const deleteDelegate = (id) => {
+  const deleteDelegate = async (id) => {
+    const confirmed = await confirmAction({
+      title: 'Delete Delegate Entry?',
+      text: 'This individual delegate entry will be removed.',
+    });
+    if (!confirmed) return false;
     setDelegates((prev) => prev.filter((d) => (d._id || d.id) !== id));
+    showSuccess('Deleted!', 'Delegate entry removed.');
+    return true;
   };
 
   // Derived stats
@@ -407,9 +415,9 @@ export default function IndividualDelegatesPage() {
 
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
-                onClick={() => {
-                  deleteDelegate(selectedDelegate._id || selectedDelegate.id);
-                  setSelectedDelegate(null);
+                onClick={async () => {
+                  const deleted = await deleteDelegate(selectedDelegate._id || selectedDelegate.id);
+                  if (deleted) setSelectedDelegate(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"
               >

@@ -12,6 +12,7 @@ import {
   ITPI_PHONE_NUMBER,
   ITPI_WHATSAPP_LINK
 } from '../constants/contactLinks';
+import { submitContactInquiry } from '../api/contact.Api';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -25,6 +26,8 @@ export default function ContactPage() {
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [activeFaq, setActiveFaq] = useState(null);
 
   // Email Regex Validator
@@ -64,9 +67,7 @@ export default function ContactPage() {
         err = 'Please enter a valid 10-digit mobile number (e.g. 9415012345).';
       }
     } else if (name === 'message' && val) {
-      if (val.length < 10) {
-        err = 'Message must be at least 10 characters long.';
-      }
+      
     }
 
     return err;
@@ -92,8 +93,9 @@ export default function ContactPage() {
   };
 
   // Form Submission
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
 
     // Validate all fields
     const newErrors = {};
@@ -123,7 +125,25 @@ export default function ContactPage() {
       return;
     }
 
-    setSubmitted(true);
+    setIsSubmitting(true);
+
+    try {
+      await submitContactInquiry({
+        name: formData.fullName.trim(),
+        email: formData.email.trim(),
+        number: formData.phone.trim(),
+        queryTopic: formData.queryTopic,
+        message: formData.message.trim(),
+      });
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(
+        error.response?.data?.message ||
+        'Unable to submit your inquiry. Please check the server connection and try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const faqs = [
@@ -201,6 +221,7 @@ export default function ContactPage() {
                 <button
                   onClick={() => {
                     setSubmitted(false);
+                    setSubmitError('');
                     setFormData({
                       fullName: '',
                       email: '',
@@ -208,6 +229,8 @@ export default function ContactPage() {
                       queryTopic: 'General Inquiry',
                       message: '',
                     });
+                    setErrors({});
+                    setTouched({});
                   }}
                   className="px-6 py-2.5 rounded-xl bg-[#0F3D8C] hover:bg-blue-900 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer"
                 >
@@ -364,12 +387,20 @@ export default function ContactPage() {
                 </div>
 
                 {/* Submit CTA */}
+                {submitError && (
+                  <div role="alert" className="p-3 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-red-950/20 hover:-translate-y-0.5 transition cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-red-950/20 hover:-translate-y-0.5 transition cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Submit Inquiry to Secretariat</span>
+                  <span>{isSubmitting ? 'Submitting...' : 'Submit Inquiry to Secretariat'}</span>
                 </button>
 
                 <p className="text-[11px] text-slate-500 text-center">

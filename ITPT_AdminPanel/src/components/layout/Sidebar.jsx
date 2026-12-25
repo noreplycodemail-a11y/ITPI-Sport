@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import logoImg from '../../assets/images/logo.png';
 import { logout, getUser } from '../../api/auth';
+import { confirmAction } from '../../utils/sweetAlert';
 // import { logout, getUser } from '../api/auth';
 
 // Inline badge counts (matches the data in the respective pages)
@@ -26,7 +27,14 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
   const navigate = useNavigate();
   const CURRENT_USER = getUser() || { name: 'Admin', role: 'Administrator', avatar: 'AD' };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const confirmed = await confirmAction({
+      title: 'Sign Out?',
+      text: 'Are you sure you want to end your admin session?',
+      confirmText: 'Yes, Sign Out',
+      icon: 'question',
+    });
+    if (!confirmed) return;
     logout();
     navigate('/login', { replace: true });
   };
@@ -47,13 +55,13 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
       badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
       badgeColor: 'bg-purple-600/60 text-white font-bold',
     },
-    {
-      to: '/chapter-nominations',
-      label: 'Chapter Nominations',
-      icon: ShieldCheck,
-      badge: STATS.chapters > 0 ? `${STATS.chapters}` : null,
-      badgeColor: 'bg-blue-600/60 text-white font-bold',
-    },
+    // {
+    //   to: '/chapter-nominations',
+    //   label: 'Chapter Nominations',
+    //   icon: ShieldCheck,
+    //   badge: STATS.chapters > 0 ? `${STATS.chapters}` : null,
+    //   badgeColor: 'bg-blue-600/60 text-white font-bold',
+    // },
     {
       to: '/games',
       label: 'Manage Games',

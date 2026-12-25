@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
 import logoImg from '../assets/images/logo.png';
 import { login } from '../api/auth';
+import { showSuccess } from '../utils/sweetAlert';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -24,6 +25,7 @@ export default function LoginPage() {
     setLoading(false);
 
     if (res.success) {
+      await showSuccess('Welcome Back!', `Signed in as ${res.user?.name || 'Admin'}`);
       navigate(from, { replace: true });
     } else {
       setError(res.message);

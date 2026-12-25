@@ -4,6 +4,7 @@ import {
   Eye, Phone, Mail, Building, Users, BedDouble, 
   Trophy, Trash2, X
 } from 'lucide-react';
+import { confirmAction, showSuccess } from '../utils/sweetAlert';
 
 const INITIAL_CHAPTER_DATA = [
   {
@@ -90,8 +91,15 @@ export default function ChapterNominationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChapter, setSelectedChapter] = useState(null);
 
-  const deleteRegistration = (id) => {
+  const deleteRegistration = async (id) => {
+    const confirmed = await confirmAction({
+      title: 'Delete Nomination?',
+      text: 'This chapter nomination will be removed.',
+    });
+    if (!confirmed) return false;
     setRegistrations((prev) => prev.filter((r) => (r._id || r.id) !== id));
+    showSuccess('Deleted!', 'Chapter nomination removed.');
+    return true;
   };
 
   const chapterRegistrations = registrations;
@@ -402,9 +410,9 @@ export default function ChapterNominationsPage() {
 
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
               <button
-                onClick={() => {
-                  deleteRegistration(selectedChapter._id || selectedChapter.id);
-                  setSelectedChapter(null);
+                onClick={async () => {
+                  const deleted = await deleteRegistration(selectedChapter._id || selectedChapter.id);
+                  if (deleted) setSelectedChapter(null);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition-colors"
               >

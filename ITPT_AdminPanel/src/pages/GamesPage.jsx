@@ -6,6 +6,7 @@ import {
   updateGame,
   deleteGame,
 } from '../api/game.api';
+import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
 
 export default function GamesPage() {
   const [games, setGames] = useState([]);
@@ -46,13 +47,17 @@ export default function GamesPage() {
         const updated = await updateGame(editId, { name: trimmed });
         setGames((prev) => prev.map((g) => (g._id === editId ? updated : g)));
         setEditId(null);
+        showSuccess('Game Updated!', `${trimmed} has been updated.`);
       } else {
-        const created = await   ({ name: trimmed, isActive: true });
+        const created = await createGame({ name: trimmed, isActive: true });
         setGames((prev) => [created, ...prev]);
+        showSuccess('Game Added!', `${trimmed} is now live.`);
       }
       setName('');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save game');
+      const msg = err.response?.data?.message || 'Failed to save game';
+      setError(msg);
+      showError('Error', msg);
     } finally {
       setSaving(false);
     }
@@ -63,13 +68,24 @@ export default function GamesPage() {
     try {
       const updated = await updateGame(game._id, { isActive: !game.isActive });
       setGames((prev) => prev.map((g) => (g._id === game._id ? updated : g)));
+      showSuccess(
+        'Status Updated',
+        `${updated.name} is now ${updated.isActive ? 'Active' : 'Inactive'}.`
+      );
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update status');
+      const msg = err.response?.data?.message || 'Failed to update status';
+      setError(msg);
+      showError('Error', msg);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this game?')) return;
+    const confirmed = await confirmAction({
+      title: 'Delete this game?',
+      text: 'This game will be permanently removed.',
+    });
+    if (!confirmed) return;
+
     setError('');
     try {
       await deleteGame(id);
@@ -78,8 +94,11 @@ export default function GamesPage() {
         setEditId(null);
         setName('');
       }
+      showSuccess('Deleted!', 'Game deleted successfully.');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete game');
+      const msg = err.response?.data?.message || 'Failed to delete game';
+      setError(msg);
+      showError('Error', msg);
     }
   };
 
