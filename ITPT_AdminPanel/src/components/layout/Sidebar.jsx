@@ -25,7 +25,10 @@ const STATS = {
 
 export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapsed }) {
   const navigate = useNavigate();
-  const CURRENT_USER = getUser() || { name: 'Admin', role: 'Administrator', avatar: 'AD' };
+  const CURRENT_USER = getUser()
+  if(!CURRENT_USER) {
+    navigate('/login', { replace: true });
+  }
 
   const handleLogout = async () => {
     const confirmed = await confirmAction({
