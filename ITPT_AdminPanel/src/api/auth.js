@@ -45,6 +45,11 @@ export const login = async (email, password) => {
   }
 };
 
+export const changePassword = async (payload) => {
+  const { data } = await api.patch('/api/users/change-password', payload);
+  return data;
+};
+
 export const logout = () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);

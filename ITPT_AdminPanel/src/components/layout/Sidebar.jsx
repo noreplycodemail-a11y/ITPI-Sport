@@ -9,13 +9,6 @@ import { logout, getUser } from '../../api/auth';
 import { confirmAction } from '../../utils/sweetAlert';
 // import { logout, getUser } from '../api/auth';
 
-// Inline badge counts (matches the data in the respective pages)
-const STATS = {
-  totalEnquiries: 4,
-  chapters: 10,
-  individuals: 4,
-};
-
 // Local current user (replace with real auth when wired up)
 // const CURRENT_USER = {
 //   name: 'Admin Secretariat',
@@ -51,15 +44,13 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
           to: '/enquiries',
           label: 'Contact Enquiries',
           icon: MessageSquare,
-          badge: STATS.totalEnquiries > 0 ? `${STATS.totalEnquiries}` : null,
-          badgeColor: 'bg-amber-400 text-slate-900 font-bold',
+          
         },
         {
           to: '/leaders',
           label: 'Registered Leaders',
           icon: UserCheck,
-          badge: STATS.individuals > 0 ? `${STATS.individuals}` : null,
-          badgeColor: 'bg-purple-600/60 text-white font-bold',
+         
         },
         {
           to: '/games',
