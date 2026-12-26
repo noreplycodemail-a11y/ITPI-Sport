@@ -309,4 +309,4 @@ export const CONTINGENTS_LIST = [
   { id: 'UK', name: 'Uttarakhand Regional Chapter', code: 'ITPI-UK', representative: 'TPr. Preeti Saini', role: 'Sports Committee Member' },
   { id: 'WB', name: 'West Bengal Regional Chapter', code: 'ITPI-WB', representative: 'TPr. Sayan Acharjee', role: 'Sports Committee Member' },
   { id: 'OTHER', name: 'Other', code: 'ITPI', representative: 'Other Regional Chapter', role: 'Invited Delegation' }
-];
+]; 

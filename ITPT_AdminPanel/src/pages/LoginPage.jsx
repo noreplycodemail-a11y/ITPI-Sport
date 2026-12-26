@@ -33,11 +33,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleFillDemo = () => {
-    setEmail('admin.sports27@itpi.org.in');
-    setPassword('sports2027lucknow');
-    setError('');
-  };
+  
 
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#f8fafc] font-sans">
@@ -159,13 +155,7 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-center justify-end text-xs pt-1">
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="text-[11px] font-bold text-[#0f3d8c] hover:text-[#b70d2b] transition-colors cursor-pointer"
-              >
-                Auto-fill Demo
-              </button>
+              
             </div>
 
             <button

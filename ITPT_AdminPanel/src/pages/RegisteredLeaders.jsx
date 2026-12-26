@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Eye, CalendarCheck, Trash2 } from "lucide-react";
 import { confirmAction, showSuccess, showInfo } from "../utils/sweetAlert";
 import { fetchTeamLeaders, verifyUser  } from "../api/user.api";
+import useDebounce from "../hooks/useDebounce";
 
 export default function RegisteredLeaders() {
   const [leaders, setLeaders] = useState([]);
@@ -10,11 +11,16 @@ export default function RegisteredLeaders() {
   const [search, setSearch] = useState("");
   const [selectedLeader, setSelectedLeader] = useState(null);
 
+  const debouncedSearch = useDebounce(search, 400);
+
   useEffect(() => {
     const loadLeaders = async () => {
       try {
         setLoading(true);
-        const list = await fetchTeamLeaders();
+        const params = debouncedSearch.trim()
+          ? { search: debouncedSearch.trim() }
+          : {};
+        const list = await fetchTeamLeaders(params);
         setLeaders(list);
       } catch (err) {
         setError(err.response?.data?.message || "Failed to load team leaders");
@@ -23,7 +29,7 @@ export default function RegisteredLeaders() {
       }
     };
     loadLeaders();
-  }, []);
+  }, [debouncedSearch]);
 
   const handleDelete = async (id) => {
     const confirmed = await confirmAction({
@@ -69,15 +75,8 @@ export default function RegisteredLeaders() {
   }
 };
 
-  const filtered = leaders.filter((l) => {
-    const q = search.toLowerCase();
-    return (
-      (l.name || "").toLowerCase().includes(q) ||
-      (l.email || "").toLowerCase().includes(q) ||
-      (l.game?.name || "").toLowerCase().includes(q) ||
-      (l.region || "").toLowerCase().includes(q)
-    );
-  });
+  const getRegionName = (region) =>
+    region?.name || (typeof region === "string" ? region : "") || "N/A";
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
@@ -112,27 +111,27 @@ export default function RegisteredLeaders() {
         <div className="text-center py-12 text-slate-500 text-sm">
           Loading team leaders...
         </div>
-      ) : filtered.length === 0 ? (
+      ) : leaders.length === 0 ? (
         <div className="text-center py-12 text-slate-500 text-sm">
           No team leaders found
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500">
-                  <th className="px-3 py-2 font-bold">Sr. No.</th>
-                  <th className="px-3 py-2 font-bold">Name</th>
-                  <th className="px-3 py-2 font-bold">Email</th>
-                  <th className="px-3 py-2 font-bold">Tournament</th>
-                  <th className="px-3 py-2 font-bold">Region</th>
-                  <th className="px-3 py-2 font-bold">Registered</th>
-                  <th className="px-3 py-2 font-bold text-right w-44">Action</th>
+              <thead className="bg-[#0c2251] border-b border-blue-950">
+                <tr className="text-left text-[11px] uppercase tracking-wider text-white">
+                  <th className="px-3 py-3 font-bold whitespace-nowrap">Sr. No.</th>
+                  <th className="px-3 py-3 font-bold">Name</th>
+                  <th className="px-3 py-3 font-bold">Email</th>
+                  <th className="px-3 py-3 font-bold">Tournament</th>
+                  <th className="px-3 py-3 font-bold">Region</th>
+                  <th className="px-3 py-3 font-bold">Registered</th>
+                  <th className="px-3 py-3 font-bold text-right w-44">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((l, idx) => (
+                {leaders.map((l, idx) => (
                   <tr key={l._id} className="hover:bg-slate-50/60 transition">
                     <td className="px-3 py-2.5 font-semibold text-slate-500">
                       {idx + 1}
@@ -142,7 +141,7 @@ export default function RegisteredLeaders() {
                     </td>
                     <td className="px-3 py-2.5 text-slate-600">{l.email}</td>
                     <td className="px-3 py-2.5 text-slate-700">{l.game?.name || "N/A"}</td>
-                    <td className="px-3 py-2.5 text-slate-700">{l.region || "N/A"}</td>
+                    <td className="px-3 py-2.5 text-slate-700">{getRegionName(l.region)}</td>
                     <td className="px-3 py-2.5 text-slate-500 text-[11px]">
                       {new Date(l.createdAt).toLocaleDateString("en-IN", {
                         day: "2-digit",
@@ -229,7 +228,7 @@ export default function RegisteredLeaders() {
               </div>
               <div>
                 <p className="text-xs text-slate-500 uppercase font-bold">Region</p>
-                <p className="text-slate-700">{selectedLeader.region || "N/A"}</p>
+                <p className="text-slate-700">{getRegionName(selectedLeader.region)}</p>
               </div>
               <div>
                 <p className="text-xs text-slate-500 uppercase font-bold">Registered On</p>

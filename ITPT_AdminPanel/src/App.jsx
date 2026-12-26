@@ -10,7 +10,12 @@ import IndividualDelegatesPage from './pages/IndividualDelegatesPage';
 import ContactEnquiriesPage from './pages/ContactEnquiriesPage';
 import RegisteredLeaders from './pages/RegisteredLeaders';
 import GamesPage from './pages/GamesPage';
+import GameFormPage from './pages/GameFormPage';
 import PlayersPage from './pages/PlayersPage';
+import PlayerFormPage from './pages/PlayerFormPage';
+import ChangePasswordPage from './pages/ChangePasswordPage';
+import RegionsPage from './pages/RegionsPage';
+import RegionFormPage from './pages/RegionFormPage';
 
 const getDefaultPath = () =>
   getUser()?.role === 'Teamleader' ? '/players' : '/dashboard';
@@ -64,7 +69,15 @@ export default function App() {
           <Route path="enquiries" element={<AdminRoute><ContactEnquiriesPage /></AdminRoute>} />
           <Route path="leaders" element={<AdminRoute><RegisteredLeaders /></AdminRoute>} />
           <Route path="games" element={<AdminRoute><GamesPage /></AdminRoute>} />
+          <Route path="games/add" element={<AdminRoute><GameFormPage /></AdminRoute>} />
+          <Route path="games/edit/:id" element={<AdminRoute><GameFormPage /></AdminRoute>} />
+          <Route path="regions" element={<AdminRoute><RegionsPage /></AdminRoute>} />
+          <Route path="regions/add" element={<AdminRoute><RegionFormPage /></AdminRoute>} />
+          <Route path="regions/edit/:id" element={<AdminRoute><RegionFormPage /></AdminRoute>} />
           <Route path="players" element={<PlayersPage />} />
+          <Route path="players/add" element={<PlayerFormPage />} />
+          <Route path="players/edit/:id" element={<PlayerFormPage />} />
+          <Route path="change-password" element={<ChangePasswordPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to={getDefaultPath()} replace />} />

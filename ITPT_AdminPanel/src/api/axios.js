@@ -14,6 +14,9 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type'];
+  }
   return config;
 });
 
@@ -31,5 +34,5 @@ api.interceptors.response.use(
   }
 );
 
-export { TOKEN_KEY, USER_KEY };
+export { API_BASE_URL, TOKEN_KEY, USER_KEY };
 export default api;

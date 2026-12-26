@@ -1,67 +1,184 @@
 import mongoose from "mongoose";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import Player from "../models/player.model.js";
 import Game from "../models/game.model.js";
+import Region from "../models/region.model.js";
+import User from "../models/user.model.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const canModifyPlayer = (user, player) =>
-  user.role === "Admin" || player.addedBy.toString() === user._id.toString();
+  user.role === "Admin" ||
+  player.teamLeader?.toString() === user._id.toString() ||
+  player.addedBy.toString() === user._id.toString();
+
+const toUploadUrl = (file) => (file ? `/uploads/players/${file.filename}` : "");
+
+const removeLocalFile = (fileUrl) => {
+  if (!fileUrl || !fileUrl.startsWith("/uploads/players/")) return;
+  const fullPath = path.join(__dirname, "..", fileUrl);
+  fs.unlink(fullPath, () => {});
+};
+
+const playerPopulate = [
+  { path: "region", select: "name code" },
+  { path: "game", select: "name" },
+  { path: "teamLeader", select: "name email role" },
+  { path: "addedBy", select: "name email role region" },
+];
 
 export const createPlayer = async (req, res) => {
   try {
-    const { name } = req.body;
-    const addedBy = req.user?._id;
-    const gameId =
-      req.user?.role === "Teamleader" && req.user.game
-        ? req.user.game
-        : req.body.game;
+    const {
+      name,
+      membershipNo,
+      dob,
+      aadharNo,
+      mailingAddress,
+      mobile,
+      email,
+      chairmanEndorsement,
+    } = req.body;
 
-    if (!name || !name.trim()) {
+    const addedBy = req.user?._id;
+    const isTeamleader = req.user?.role === "Teamleader";
+
+    let teamLeaderId = addedBy;
+    let gameId = isTeamleader && req.user.game ? req.user.game : req.body.game;
+    let regionId = isTeamleader && req.user.region ? req.user.region : req.body.region;
+
+    if (!isTeamleader) {
+      teamLeaderId = req.body.teamLeader;
+      if (!teamLeaderId || !mongoose.Types.ObjectId.isValid(teamLeaderId)) {
+        return res.status(400).json({ message: "Valid Team Leader is required" });
+      }
+      const leaderUser = await User.findOne({ _id: teamLeaderId, role: "Teamleader" });
+      if (!leaderUser) {
+        return res.status(404).json({ message: "Team Leader not found" });
+      }
+      regionId = regionId || leaderUser.region;
+      gameId = gameId || leaderUser.game;
+    }
+
+    if (!regionId || !mongoose.Types.ObjectId.isValid(regionId)) {
+      return res.status(400).json({ message: "Valid chapter / region is required" });
+    }
+    if (!gameId || !mongoose.Types.ObjectId.isValid(gameId)) {
+      return res.status(400).json({ message: "Valid sport / game is required" });
+    }
+    if (!name?.trim()) {
       return res.status(400).json({ message: "Player name is required" });
     }
-
-    if (!gameId || !mongoose.Types.ObjectId.isValid(gameId)) {
-      return res.status(400).json({ message: "Valid game ID is required" });
+    if (!membershipNo?.trim()) {
+      return res.status(400).json({ message: "ITPI Membership No. is required" });
+    }
+    if (!dob?.trim()) {
+      return res.status(400).json({ message: "Date of birth is required" });
+    }
+    if (!/^\d{12}$/.test((aadharNo || "").trim())) {
+      return res.status(400).json({ message: "Aadhar No. must be 12 digits" });
+    }
+    if (!mailingAddress?.trim()) {
+      return res.status(400).json({ message: "Mailing address is required" });
+    }
+    if (!/^\d{10}$/.test((mobile || "").trim())) {
+      return res.status(400).json({ message: "Mobile No. must be 10 digits" });
+    }
+    if (!email?.trim()) {
+      return res.status(400).json({ message: "Email Id is required" });
     }
 
-    const gameExists = await Game.findById(gameId);
-    if (!gameExists) {
-      return res.status(404).json({ message: "Game not found" });
-    }
+    const [gameExists, regionExists] = await Promise.all([
+      Game.findById(gameId),
+      Region.findById(regionId),
+    ]);
+    if (!gameExists) return res.status(404).json({ message: "Game not found" });
+    if (!regionExists) return res.status(404).json({ message: "Region not found" });
+
+    const photoFile = req.files?.photo?.[0];
+    const signFile = req.files?.signature?.[0];
 
     const player = await Player.create({
-      name: name.trim(),
+      region: regionId,
       game: gameId,
+      name: name.trim(),
+      membershipNo: membershipNo.trim(),
+      dob: dob.trim(),
+      aadharNo: aadharNo.trim(),
+      mailingAddress: mailingAddress.trim(),
+      mobile: mobile.trim(),
+      email: email.trim().toLowerCase(),
+      photo: toUploadUrl(photoFile),
+      playerSignature: toUploadUrl(signFile),
+      chairmanEndorsement: chairmanEndorsement?.trim() || "",
+      teamLeader: teamLeaderId,
       addedBy,
     });
 
-    await player.populate("game", "name");
-    await player.populate("addedBy", "name email role region");
-
+    await player.populate(playerPopulate);
     res.status(201).json({ message: "Player added successfully", player });
   } catch (error) {
-    res.status(500).json({ message: "Internal Server Error" });
+    console.error("Create player error:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
   }
 };
 
 export const getAllPlayers = async (req, res) => {
   try {
     const filter = {};
+    const conditions = [];
 
     if (req.user?.role === "Teamleader") {
-      filter.addedBy = req.user._id;
+      conditions.push({
+        $or: [
+          { teamLeader: req.user._id },
+          { teamLeader: null, addedBy: req.user._id },
+        ],
+      });
     }
 
-    if (req.query.game) {
+    if (req.query.game && req.query.game !== "all") {
       if (!mongoose.Types.ObjectId.isValid(req.query.game)) {
         return res.status(400).json({ message: "Invalid game ID" });
       }
       filter.game = req.query.game;
     }
 
-    const players = await Player.find(filter)
-      .populate("game", "name")
-      .populate("addedBy", "name email role region")
-      .sort({ createdAt: -1 });
+    const search = req.query.search?.trim();
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), "i");
+      const [matchedGames, matchedUsers, matchedRegions] = await Promise.all([
+        Game.find({ name: regex }, "_id").lean(),
+        User.find({ name: regex }, "_id").lean(),
+        Region.find({ name: regex }, "_id").lean(),
+      ]);
 
+      conditions.push({
+        $or: [
+          { name: regex },
+          { membershipNo: regex },
+          { mobile: regex },
+          { email: regex },
+          { game: { $in: matchedGames.map((g) => g._id) } },
+          { teamLeader: { $in: matchedUsers.map((u) => u._id) } },
+          { addedBy: { $in: matchedUsers.map((u) => u._id) } },
+          { region: { $in: matchedRegions.map((r) => r._id) } },
+        ],
+      });
+    }
+
+    if (conditions.length > 0) {
+      filter.$and = conditions;
+    }
+
+    const players = await Player.find(filter)
+      .populate(playerPopulate)
+      .sort({ createdAt: -1 });
     res.status(200).json({ count: players.length, players });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });
@@ -71,7 +188,20 @@ export const getAllPlayers = async (req, res) => {
 export const updatePlayer = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, game } = req.body;
+    const {
+      teamLeader,
+      region,
+      game,
+      name,
+      membershipNo,
+      dob,
+      aadharNo,
+      mailingAddress,
+      mobile,
+      email,
+      chairmanEndorsement,
+      isActive,
+    } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: "Invalid player ID" });
@@ -87,25 +217,75 @@ export const updatePlayer = async (req, res) => {
     }
 
     if (name !== undefined) {
-      if (!name.trim()) {
-        return res.status(400).json({ message: "Player name cannot be empty" });
-      }
+      if (!name.trim()) return res.status(400).json({ message: "Player name cannot be empty" });
       player.name = name.trim();
     }
 
-    if (game !== undefined && req.user.role === "Admin") {
-      if (!mongoose.Types.ObjectId.isValid(game) || !(await Game.findById(game))) {
-        return res.status(400).json({ message: "Invalid game ID" });
+    if (req.user.role === "Admin") {
+      if (teamLeader !== undefined && teamLeader !== "") {
+        if (
+          !mongoose.Types.ObjectId.isValid(teamLeader) ||
+          !(await User.findOne({ _id: teamLeader, role: "Teamleader" }))
+        ) {
+          return res.status(400).json({ message: "Invalid Team Leader ID" });
+        }
+        player.teamLeader = teamLeader;
       }
-      player.game = game;
+      if (game !== undefined) {
+        if (!mongoose.Types.ObjectId.isValid(game) || !(await Game.findById(game))) {
+          return res.status(400).json({ message: "Invalid game ID" });
+        }
+        player.game = game;
+      }
+      if (region !== undefined && region !== "") {
+        if (!mongoose.Types.ObjectId.isValid(region) || !(await Region.findById(region))) {
+          return res.status(400).json({ message: "Invalid region ID" });
+        }
+        player.region = region;
+      }
+    }
+
+    if (membershipNo !== undefined) player.membershipNo = membershipNo.trim();
+    if (dob !== undefined) player.dob = dob.trim();
+    if (aadharNo !== undefined) {
+      if (aadharNo.trim() && !/^\d{12}$/.test(aadharNo.trim())) {
+        return res.status(400).json({ message: "Aadhar No. must be 12 digits" });
+      }
+      player.aadharNo = aadharNo.trim();
+    }
+    if (mailingAddress !== undefined) player.mailingAddress = mailingAddress.trim();
+    if (mobile !== undefined) {
+      if (mobile.trim() && !/^\d{10}$/.test(mobile.trim())) {
+        return res.status(400).json({ message: "Mobile No. must be 10 digits" });
+      }
+      player.mobile = mobile.trim();
+    }
+    if (email !== undefined) player.email = email.trim().toLowerCase();
+    if (chairmanEndorsement !== undefined) {
+      player.chairmanEndorsement = chairmanEndorsement.trim();
+    }
+    if (isActive !== undefined) {
+      player.isActive = isActive === true || isActive === "true";
+    }
+
+    const photoFile = req.files?.photo?.[0];
+    if (photoFile) {
+      removeLocalFile(player.photo);
+      player.photo = toUploadUrl(photoFile);
+    }
+
+    const signFile = req.files?.signature?.[0];
+    if (signFile) {
+      removeLocalFile(player.playerSignature);
+      player.playerSignature = toUploadUrl(signFile);
     }
 
     await player.save();
-    await player.populate("game", "name");
-    await player.populate("addedBy", "name email role region");
+    await player.populate(playerPopulate);
     res.status(200).json({ message: "Player updated successfully", player });
   } catch (error) {
-    res.status(500).json({ message: "Internal Server Error" });
+    console.error("Update player error:", error);
+    res.status(500).json({ message: "Internal Server Error", error: error.message });
   }
 };
 
@@ -126,6 +306,8 @@ export const deletePlayer = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
+    removeLocalFile(player.photo);
+    removeLocalFile(player.playerSignature);
     await player.deleteOne();
     res.status(200).json({ message: "Player deleted successfully" });
   } catch (error) {

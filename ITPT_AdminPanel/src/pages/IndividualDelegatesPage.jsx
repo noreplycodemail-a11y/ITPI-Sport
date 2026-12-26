@@ -222,12 +222,12 @@ export default function IndividualDelegatesPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200/80 rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+              <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[11px]">
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">SR. NO.</th>
                 <th className="py-3.5 px-4 font-bold">DATE</th>
                 <th className="py-3.5 px-4 font-bold">DELEGATE NAME &amp; ITPI NO</th>
                 <th className="py-3.5 px-4 font-bold">REGIONAL CHAPTER</th>

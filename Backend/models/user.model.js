@@ -32,9 +32,9 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
     region: {
-      type: String,
-      trim: true,
-      default: "",
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Region",
+      default: null,
     },
     isVerified: {
       type: Boolean,

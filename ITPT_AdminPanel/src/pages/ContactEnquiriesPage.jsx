@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
 import { fetchContacts, removeContact } from '../api/contact.api';
+import useDebounce from '../hooks/useDebounce';
 
 const formatDate = (value) => {
   if (!value) return 'N/A';
@@ -43,11 +44,17 @@ export default function ContactEnquiriesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
+  const debouncedSearch = useDebounce(searchQuery, 400);
+
   useEffect(() => {
     const loadContacts = async () => {
       try {
         setLoading(true);
-        const list = await fetchContacts();
+        const params = {};
+        if (selectedTopic !== 'All Categories') params.topic = selectedTopic;
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+
+        const list = await fetchContacts(params);
         setEnquiries(list);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load enquiries');
@@ -56,7 +63,7 @@ export default function ContactEnquiriesPage() {
       }
     };
     loadContacts();
-  }, []);
+  }, [selectedTopic, debouncedSearch]);
 
   const deleteEnquiry = async (id) => {
     const confirmed = await confirmAction({
@@ -79,25 +86,13 @@ export default function ContactEnquiriesPage() {
   const totalInquiries = enquiries.length;
   const phoneContacts = enquiries.filter((e) => e.number).length;
 
-  // Filter by category + search
-  const filteredEnquiries = enquiries.filter((item) => {
-    const normTopic = normalizeTopic(item.queryTopic);
-    if (selectedTopic !== 'All Categories' && selectedTopic !== 'all' && normTopic !== selectedTopic) {
-      return false;
-    }
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return [item.name, item.email, item.number, item.queryTopic, item.message]
-      .some((f) => (f || '').toLowerCase().includes(q));
-  });
-
   // CSV export
   const handleExportCSV = () => {
     const headers = [
       'Sr. No.', 'Full Name', 'Email Address', 'WhatsApp / Mobile No.',
       'Subject / Inquiry Category', 'Your Message', 'Submission Date'
     ];
-    const rows = filteredEnquiries.map((e, idx) => [
+    const rows = enquiries.map((e, idx) => [
       idx + 1,
       `"${e.name}"`,
       e.email,
@@ -163,12 +158,12 @@ export default function ContactEnquiriesPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-sm space-y-3">
+      <div className="bg-white border border-slate-200/80 rounded-lg p-3.5 shadow-sm space-y-3">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <span className="font-bold text-slate-800">Inquiry Submissions</span>
             <span className="text-slate-300">•</span>
-            <span className="text-slate-500">Showing {filteredEnquiries.length} of {enquiries.length} tickets</span>
+            <span className="text-slate-500">Showing {enquiries.length} tickets</span>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -216,7 +211,7 @@ export default function ContactEnquiriesPage() {
                 <X className="w-3 h-3 text-[#0f3d8c]" />
               </button>
             </span>
-            <span className="text-slate-400 text-[11px]">({filteredEnquiries.length} matching)</span>
+            <span className="text-slate-400 text-[11px]">({enquiries.length} matching)</span>
           </div>
         )}
       </div>
@@ -228,12 +223,12 @@ export default function ContactEnquiriesPage() {
       )}
 
       {/* Table */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200/80 rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+              <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[11px]">
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">SR. NO.</th>
                 <th className="py-3.5 px-4 font-bold">DATE</th>
                 <th className="py-3.5 px-4 font-bold">APPLICANT PARTICULARS</th>
                 <th className="py-3.5 px-4 font-bold">INQUIRY TOPIC</th>
@@ -248,14 +243,14 @@ export default function ContactEnquiriesPage() {
                     Loading enquiries...
                   </td>
                 </tr>
-              ) : filteredEnquiries.length === 0 ? (
+              ) : enquiries.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
                     No contact inquiries found matching the filters.
                   </td>
                 </tr>
               ) : (
-                filteredEnquiries.map((item, idx) => (
+                enquiries.map((item, idx) => (
                   <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
                       {idx + 1}
@@ -310,7 +305,7 @@ export default function ContactEnquiriesPage() {
       {/* Detail Modal */}
       {selectedEnquiry && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl relative">
+          <div className="bg-white border border-slate-200 rounded-lg w-full max-w-xl overflow-hidden shadow-2xl relative">
             <div className="p-6 border-b border-slate-100 flex items-start justify-between bg-slate-50/80">
               <div>
                 <div className="flex items-center gap-2">
@@ -406,7 +401,7 @@ function StatCard({ label, value, sub, color, icon }) {
   };
   const c = colorMap[color];
   return (
-    <div className={`p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs border-l-4 ${c.border} flex items-center justify-between`}>
+    <div className={`p-4 rounded-lg bg-white border border-slate-200/80 shadow-xs border-l-4 ${c.border} flex items-center justify-between`}>
       <div>
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
         <p className="text-2xl font-serif font-black text-slate-900 mt-0.5">{value}</p>

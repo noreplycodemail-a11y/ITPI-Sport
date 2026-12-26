@@ -1,7 +1,7 @@
 import api from './axios';
 
-export const fetchContacts = async () => {
-  const { data } = await api.get('/api/contacts/get');
+export const fetchContacts = async (params = {}) => {
+  const { data } = await api.get('/api/contacts/get', { params });
   return data.contacts || [];
 };
 

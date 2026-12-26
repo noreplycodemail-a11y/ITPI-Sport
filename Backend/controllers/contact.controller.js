@@ -1,5 +1,16 @@
 import mongoose from "mongoose";
 import Contact from "../models/contact.model.js";
+import { sendContactSuccessEmail } from "./contactMail.controller.js";
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const TOPIC_MATCHERS = {
+  "Sports Rules & Discipline Regulations": /Rule|Eligib/i,
+  "Accommodation & Hotel Bookings": /Accommod|Hotel/i,
+  "Airport / Station Transit Assistance": /Transit|Airport|Travel/i,
+  "Sponsorship & Exhibition Stalls": /Sponsor|Partner/i,
+  "Registration Help": /Regist/i,
+};
 
 export const createContact = async (req, res) => {
   try {
@@ -17,6 +28,12 @@ export const createContact = async (req, res) => {
       message: message?.trim() || "",
     });
 
+    try {
+      await sendContactSuccessEmail(contact);
+    } catch (mailError) {
+      console.error("Contact email failed:", mailError.message);
+    }
+
     res.status(201).json({ message: "Enquiry submitted successfully", contact });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });
@@ -25,7 +42,28 @@ export const createContact = async (req, res) => {
 
 export const getAllContacts = async (req, res) => {
   try {
-    const contacts = await Contact.find().sort({ createdAt: -1 });
+    const filter = {};
+    const topic = req.query.topic?.trim();
+    const search = req.query.search?.trim();
+
+    if (topic && topic !== "All Categories" && topic !== "all") {
+      filter.queryTopic = TOPIC_MATCHERS[topic]
+        ? TOPIC_MATCHERS[topic]
+        : new RegExp(`^${escapeRegex(topic)}$`, "i");
+    }
+
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), "i");
+      filter.$or = [
+        { name: regex },
+        { email: regex },
+        { number: regex },
+        { queryTopic: regex },
+        { message: regex },
+      ];
+    }
+
+    const contacts = await Contact.find(filter).sort({ createdAt: -1 });
     res.status(200).json({ count: contacts.length, contacts });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });

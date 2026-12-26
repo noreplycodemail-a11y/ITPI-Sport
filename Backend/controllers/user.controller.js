@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
+import Region from "../models/region.model.js";
+import Game from "../models/game.model.js";
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const userRegistration = async (req, res) => {
   try {
@@ -15,6 +19,10 @@ export const userRegistration = async (req, res) => {
 
     if (game && !mongoose.Types.ObjectId.isValid(game)) {
       return res.status(400).json({ message: "Invalid game ID" });
+    }
+
+    if (region && !mongoose.Types.ObjectId.isValid(region)) {
+      return res.status(400).json({ message: "Invalid region ID" });
     }
 
     const existingUser = await User.findOne({ email });
@@ -35,7 +43,7 @@ export const userRegistration = async (req, res) => {
       password: hashedPassword,
       role: role || "Teamleader",
       game: game || null,
-      region,
+      region: region || null,
       isVerified: verificationStatus,
     });
 
@@ -68,6 +76,10 @@ export const userLogin = async (req, res) => {
       .populate("game", "name");
     if (!user) {
       return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    if (user.region && mongoose.Types.ObjectId.isValid(user.region)) {
+      await user.populate("region", "name");
     }
 
     if(user.role === "Teamleader" && !user.isVerified) {
@@ -106,9 +118,50 @@ export const userLogin = async (req, res) => {
 
 export const getTeamLeaders = async (req, res) => {
   try {
-    const leaders = await User.find({ role: "Teamleader" })
+    const filter = { role: "Teamleader" };
+    const search = req.query.search?.trim();
+
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), "i");
+      const [matchedGames, matchedRegions] = await Promise.all([
+        Game.find({ name: regex }, "_id").lean(),
+        Region.find({ name: regex }, "_id").lean(),
+      ]);
+
+      filter.$or = [
+        { name: regex },
+        { email: regex },
+        { game: { $in: matchedGames.map((g) => g._id) } },
+        { region: { $in: matchedRegions.map((r) => r._id) } },
+      ];
+    }
+
+    const rawLeaders = await User.find(filter)
       .populate("game", "name")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const regionIds = [
+      ...new Set(
+        rawLeaders
+          .map((l) => l.region)
+          .filter((r) => r && mongoose.Types.ObjectId.isValid(String(r)))
+          .map(String)
+      ),
+    ];
+
+    const regionDocs = regionIds.length
+      ? await Region.find({ _id: { $in: regionIds } }, "name").lean()
+      : [];
+    const regionMap = new Map(regionDocs.map((r) => [String(r._id), r]));
+
+    const leaders = rawLeaders.map((l) => {
+      const key = l.region ? String(l.region) : "";
+      if (regionMap.has(key)) {
+        return { ...l, region: regionMap.get(key) };
+      }
+      return l;
+    });
 
     res.status(200).json({
       count: leaders.length,

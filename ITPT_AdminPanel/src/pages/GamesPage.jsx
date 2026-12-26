@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Trophy, Plus, Pencil, Trash2 } from 'lucide-react';
 import {
   fetchGames,
-  createGame,
   updateGame,
   deleteGame,
 } from '../api/game.api';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
 
 export default function GamesPage() {
+  const navigate = useNavigate();
   const [games, setGames] = useState([]);
-  const [name, setName] = useState('');
-  const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -30,38 +28,6 @@ export default function GamesPage() {
     };
     loadGames();
   }, []);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setError('Game name is required');
-      return;
-    }
-
-    try {
-      setSaving(true);
-      if (editId) {
-        const updated = await updateGame(editId, { name: trimmed });
-        setGames((prev) => prev.map((g) => (g._id === editId ? updated : g)));
-        setEditId(null);
-        showSuccess('Game Updated!', `${trimmed} has been updated.`);
-      } else {
-        const created = await createGame({ name: trimmed, isActive: true });
-        setGames((prev) => [created, ...prev]);
-        showSuccess('Game Added!', `${trimmed} is now live.`);
-      }
-      setName('');
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save game';
-      setError(msg);
-      showError('Error', msg);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleToggleStatus = async (game) => {
     setError('');
@@ -90,10 +56,6 @@ export default function GamesPage() {
     try {
       await deleteGame(id);
       setGames((prev) => prev.filter((g) => g._id !== id));
-      if (editId === id) {
-        setEditId(null);
-        setName('');
-      }
       showSuccess('Deleted!', 'Game deleted successfully.');
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to delete game';
@@ -104,51 +66,26 @@ export default function GamesPage() {
 
   return (
     <div className="space-y-6 font-sans">
-      <div>
-        <h1 className="font-serif text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-          <Trophy className="w-6 h-6 text-[#0f3d8c]" />
-          <span>Manage Games</span>
-        </h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Add and manage tournament sports for Team Leader registration.
-        </p>
-      </div>
-
-      {/* Add / Edit Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3"
-      >
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Enter game name (e.g. Table Tennis, Cricket Men)"
-          className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
-        />
-        <div className="flex items-center gap-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : editId ? 'Update Game' : 'Add Game'}</span>
-          </button>
-          {editId && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditId(null);
-                setName('');
-              }}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider cursor-pointer transition"
-            >
-              Cancel
-            </button>
-          )}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+            <Trophy className="w-6 h-6 text-[#0f3d8c]" />
+            <span>Manage Games</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Add and manage tournament sports for Team Leader registration.
+          </p>
         </div>
-      </form>
+
+        <button
+          type="button"
+          onClick={() => navigate('/games/add')}
+          className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Game</span>
+        </button>
+      </div>
 
       {error && (
         <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
@@ -157,12 +94,12 @@ export default function GamesPage() {
       )}
 
       {/* Games Table */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200/80 rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+              <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[11px]">
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">SR. NO.</th>
                 <th className="py-3.5 px-4 font-bold">GAME NAME</th>
                 <th className="py-3.5 px-4 font-bold text-center">STATUS</th>
                 <th className="py-3.5 px-4 font-bold">ADDED ON</th>
@@ -211,10 +148,7 @@ export default function GamesPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditId(game._id);
-                            setName(game.name);
-                          }}
+                          onClick={() => navigate(`/games/edit/${game._id}`, { state: { game } })}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0f3d8c] font-bold cursor-pointer transition"
                         >
                           <Pencil className="w-3.5 h-3.5" />

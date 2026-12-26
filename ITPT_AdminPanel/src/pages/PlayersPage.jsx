@@ -1,93 +1,76 @@
 import React, { useState, useEffect } from "react";
-import { Users, Plus, Eye, Pencil, Trash2, Search, Trophy, Filter } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Users, Plus, Eye, Pencil, Trash2, Search, Filter } from "lucide-react";
 import { confirmAction, showSuccess, showError } from "../utils/sweetAlert";
-import {
-  fetchPlayers,
-  createPlayer,
-  updatePlayer,
-  deletePlayer,
-} from "../api/player.api";
+import { fetchPlayers, updatePlayer, deletePlayer } from "../api/player.api";
 import { fetchGames } from "../api/game.api";
 import { getUser } from "../api/auth";
+import { API_BASE_URL } from "../api/axios";
+import useDebounce from "../hooks/useDebounce";
+
+const toImageUrl = (path) => {
+  if (!path) return "";
+  return path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+};
 
 export default function PlayersPage() {
+  const navigate = useNavigate();
   const currentUser = getUser();
   const isAdmin = currentUser?.role === "Admin";
   const myGame = currentUser?.game;
 
   const [players, setPlayers] = useState([]);
   const [games, setGames] = useState([]);
-  const [name, setName] = useState("");
-  const [gameId, setGameId] = useState("");
-  const [editId, setEditId] = useState(null);
   const [search, setSearch] = useState("");
   const [filterGame, setFilterGame] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
+  const debouncedSearch = useDebounce(search, 400);
+
   useEffect(() => {
-    const loadData = async () => {
+    if (!isAdmin) return;
+    const loadGames = async () => {
+      try {
+        const gamesList = await fetchGames();
+        setGames(gamesList);
+      } catch (err) {
+        showError("Error", err.response?.data?.message || "Failed to load games");
+      }
+    };
+    loadGames();
+  }, [isAdmin]);
+
+  useEffect(() => {
+    const loadPlayers = async () => {
       try {
         setLoading(true);
-        const playersList = await fetchPlayers();
-        setPlayers(playersList);
+        const params = {};
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (isAdmin && filterGame !== "all") params.game = filterGame;
 
-        if (isAdmin) {
-          const gamesList = await fetchGames();
-          setGames(gamesList);
-          if (gamesList.length > 0) setGameId(gamesList[0]._id);
-        }
+        const playersList = await fetchPlayers(params);
+        setPlayers(playersList);
       } catch (err) {
         showError("Error", err.response?.data?.message || "Failed to load players");
       } finally {
         setLoading(false);
       }
     };
-    loadData();
-  }, [isAdmin]);
+    loadPlayers();
+  }, [isAdmin, debouncedSearch, filterGame]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const trimmed = name.trim();
-
-    if (!trimmed) {
-      showError("Required", "Player name is required.");
-      return;
-    }
-
-    const selectedGameId = isAdmin ? gameId : myGame?._id;
-    if (!selectedGameId) {
-      showError("Required", "Please select a game.");
-      return;
-    }
-
+  const handleToggleStatus = async (player) => {
+    const nextStatus = player.isActive === false;
     try {
-      setSaving(true);
-      if (editId) {
-        const payload = isAdmin ? { name: trimmed, game: selectedGameId } : { name: trimmed };
-        const updated = await updatePlayer(editId, payload);
-        setPlayers((prev) => prev.map((p) => (p._id === editId ? updated : p)));
-        setEditId(null);
-        showSuccess("Updated!", `${updated.name} updated.`);
-      } else {
-        const created = await createPlayer({ name: trimmed, game: selectedGameId });
-        setPlayers((prev) => [created, ...prev]);
-        showSuccess("Player Added!", `${created.name} added successfully.`);
-      }
-      setName("");
+      const updated = await updatePlayer(player._id, { isActive: nextStatus });
+      setPlayers((prev) => prev.map((p) => (p._id === player._id ? updated : p)));
+      showSuccess(
+        "Status Updated",
+        `${updated.name} is now ${updated.isActive !== false ? "Active" : "Inactive"}.`
+      );
     } catch (err) {
-      showError("Error", err.response?.data?.message || "Failed to save player");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleEdit = (player) => {
-    setEditId(player._id);
-    setName(player.name);
-    if (isAdmin && player.game?._id) {
-      setGameId(player.game._id);
+      showError("Error", err.response?.data?.message || "Failed to update status");
     }
   };
 
@@ -101,27 +84,11 @@ export default function PlayersPage() {
     try {
       await deletePlayer(id);
       setPlayers((prev) => prev.filter((p) => p._id !== id));
-      if (editId === id) {
-        setEditId(null);
-        setName("");
-      }
       showSuccess("Deleted!", "Player deleted successfully.");
     } catch (err) {
       showError("Error", err.response?.data?.message || "Failed to delete player");
     }
   };
-
-  const filteredPlayers = players.filter((p) => {
-    if (isAdmin && filterGame !== "all" && p.game?._id !== filterGame) {
-      return false;
-    }
-    const q = search.toLowerCase();
-    return (
-      (p.name || "").toLowerCase().includes(q) ||
-      (p.game?.name || "").toLowerCase().includes(q) ||
-      (p.addedBy?.name || "").toLowerCase().includes(q)
-    );
-  });
 
   return (
     <div className="space-y-6 font-sans">
@@ -139,70 +106,20 @@ export default function PlayersPage() {
           </p>
         </div>
 
-        <div className="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit">
-          Showing {filteredPlayers.length} of {players.length} Players
-        </div>
-      </div>
-
-      {/* Add / Edit Player Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3"
-      >
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Enter player name (e.g. Rahul Sharma)"
-          className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
-        />
-
-        {isAdmin ? (
-          <select
-            value={gameId}
-            onChange={(e) => setGameId(e.target.value)}
-            className="sm:w-56 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
-          >
-            {games.length === 0 ? (
-              <option value="">No games found</option>
-            ) : (
-              games.map((g) => (
-                <option key={g._id} value={g._id}>
-                  {g.name}
-                </option>
-              ))
-            )}
-          </select>
-        ) : (
-          <div className="sm:w-56 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-sm font-bold text-[#0f3d8c] flex items-center gap-2">
-            <Trophy className="w-4 h-4 shrink-0" />
-            <span className="truncate">{myGame?.name || "No Game Assigned"}</span>
+        <div className="flex items-center gap-2.5">
+          <div className="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit">
+            Showing {players.length} Players
           </div>
-        )}
-
-        <div className="flex items-center gap-2">
           <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition"
+            type="button"
+            onClick={() => navigate("/players/add")}
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition"
           >
             <Plus className="w-4 h-4" />
-            <span>{saving ? "Saving..." : editId ? "Update Player" : "Add Player"}</span>
+            <span>Add Player</span>
           </button>
-          {editId && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditId(null);
-                setName("");
-              }}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider cursor-pointer transition"
-            >
-              Cancel
-            </button>
-          )}
         </div>
-      </form>
+      </div>
 
       {/* Search & Filter */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
@@ -237,14 +154,15 @@ export default function PlayersPage() {
       </div>
 
       {/* Players Table */}
-      <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 px-4 font-bold w-16">SR. NO.</th>
+              <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[11px]">
+                <th className="py-3.5 px-4 font-bold whitespace-nowrap">SR. NO.</th>
                 <th className="py-3.5 px-4 font-bold">PLAYER NAME</th>
                 <th className="py-3.5 px-4 font-bold">GAME</th>
+                {isAdmin && <th className="py-3.5 px-4 font-bold">TEAM LEADER</th>}
                 <th className="py-3.5 px-4 font-bold">ADDED BY</th>
                 <th className="py-3.5 px-4 font-bold">ADDED ON</th>
                 <th className="py-3.5 px-4 font-bold text-right">ACTIONS</th>
@@ -254,18 +172,18 @@ export default function PlayersPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan={isAdmin ? 7 : 6} className="py-12 text-center text-slate-400 text-sm">
                     Loading players...
                   </td>
                 </tr>
-              ) : filteredPlayers.length === 0 ? (
+              ) : players.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan={isAdmin ? 7 : 6} className="py-12 text-center text-slate-400 text-sm">
                     No players found.
                   </td>
                 </tr>
               ) : (
-                filteredPlayers.map((player, idx) => (
+                players.map((player, idx) => (
                   <tr
                     key={player._id}
                     className="hover:bg-slate-50/70 transition-colors"
@@ -279,6 +197,11 @@ export default function PlayersPage() {
                     <td className="py-3.5 px-4 font-semibold text-slate-700">
                       {player.game?.name || "N/A"}
                     </td>
+                    {isAdmin && (
+                      <td className="py-3.5 px-4 text-slate-700">
+                        {player.teamLeader?.name || "N/A"}
+                      </td>
+                    )}
                     <td className="py-3.5 px-4 text-slate-600">
                       {player.addedBy?.name || "N/A"}
                     </td>
@@ -293,6 +216,18 @@ export default function PlayersPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => handleToggleStatus(player)}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${
+                            player.isActive !== false
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                              : "bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200"
+                          }`}
+                        >
+                          {player.isActive !== false ? "Active" : "Inactive"}
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => setSelectedPlayer(player)}
                           title="View Player"
                           className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0f3d8c] cursor-pointer"
@@ -302,7 +237,9 @@ export default function PlayersPage() {
 
                         <button
                           type="button"
-                          onClick={() => handleEdit(player)}
+                          onClick={() =>
+                            navigate(`/players/edit/${player._id}`, { state: { player } })
+                          }
                           title="Edit Player"
                           className="p-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer"
                         >
@@ -334,11 +271,11 @@ export default function PlayersPage() {
           onClick={() => setSelectedPlayer(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden"
+            className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-gradient-to-r from-[#081A3A] to-[#0F3D8C] px-5 py-4 flex justify-between items-center">
-              <h3 className="text-white font-bold">Player Details</h3>
+              <h3 className="text-white font-bold">Player Registration Details</h3>
               <button
                 onClick={() => setSelectedPlayer(null)}
                 className="text-white text-xl leading-none cursor-pointer"
@@ -347,29 +284,89 @@ export default function PlayersPage() {
               </button>
             </div>
 
-            <div className="p-5 space-y-3 text-sm">
-              <div>
-                <p className="text-xs text-slate-500 uppercase font-bold">Player Name</p>
-                <p className="text-slate-900 font-bold">{selectedPlayer.name}</p>
+            <div className="p-5 space-y-4 text-sm overflow-y-auto">
+              <div className="flex flex-col sm:flex-row gap-4 items-start">
+                {selectedPlayer.photo && (
+                  <img
+                    src={toImageUrl(selectedPlayer.photo)}
+                    alt={selectedPlayer.name}
+                    className="w-24 h-28 object-cover rounded-xl border border-slate-200 shrink-0"
+                  />
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 w-full">
+                  <div>
+                    <p className="text-[11px] text-slate-500 uppercase font-bold">Player Name</p>
+                    <p className="text-slate-900 font-bold">{selectedPlayer.name}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 uppercase font-bold">ITPI Membership No.</p>
+                    <p className="text-slate-800 font-semibold">{selectedPlayer.membershipNo || "N/A"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 uppercase font-bold">Chapter</p>
+                    <p className="text-slate-800 font-semibold">{selectedPlayer.region?.name || "N/A"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 uppercase font-bold">Sport</p>
+                    <p className="text-slate-800 font-semibold">{selectedPlayer.game?.name || "N/A"}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500 uppercase font-bold">Team Leader</p>
+                    <p className="text-slate-800 font-semibold">{selectedPlayer.teamLeader?.name || "N/A"}</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-slate-500 uppercase font-bold">Game</p>
-                <p className="text-slate-800 font-semibold">{selectedPlayer.game?.name || "N/A"}</p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Date of Birth</p>
+                  <p className="text-slate-800">{selectedPlayer.dob || "N/A"}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Aadhar No.</p>
+                  <p className="text-slate-800 font-mono">{selectedPlayer.aadharNo || "N/A"}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Mobile No.</p>
+                  <p className="text-slate-800 font-mono">{selectedPlayer.mobile || "N/A"}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Email Id</p>
+                  <p className="text-slate-800">{selectedPlayer.email || "N/A"}</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Mailing Address</p>
+                  <p className="text-slate-800">{selectedPlayer.mailingAddress || "N/A"}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Chairman Endorsement</p>
+                  <p className="text-slate-800">{selectedPlayer.chairmanEndorsement || "N/A"}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-500 uppercase font-bold">Added By / On</p>
+                  <p className="text-slate-800">
+                    {selectedPlayer.addedBy?.name || "N/A"} •{" "}
+                    {new Date(selectedPlayer.createdAt).toLocaleDateString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-slate-500 uppercase font-bold">Added By</p>
-                <p className="text-slate-800 font-semibold">{selectedPlayer.addedBy?.name || "N/A"}</p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500 uppercase font-bold">Added On</p>
-                <p className="text-slate-700">
-                  {new Date(selectedPlayer.createdAt).toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </p>
-              </div>
+
+              {selectedPlayer.playerSignature && (
+                <div className="pt-2 border-t border-slate-100">
+                  <p className="text-[11px] text-slate-500 uppercase font-bold mb-1.5">
+                    Signature of Player
+                  </p>
+                  <img
+                    src={toImageUrl(selectedPlayer.playerSignature)}
+                    alt="Player Signature"
+                    className="h-16 object-contain border border-slate-200 rounded-lg p-1 bg-slate-50"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

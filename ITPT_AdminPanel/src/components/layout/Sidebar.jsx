@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, ShieldCheck, UserCheck, MessageSquare,
-  LogOut, X, PanelLeftOpen, Trophy, Users
+  LogOut, X, PanelLeftOpen, Trophy, Users, MapPin, KeyRound
 } from 'lucide-react';
 import logoImg from '../../assets/images/logo.png';
 import { logout, getUser } from '../../api/auth';
@@ -58,9 +58,19 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
           icon: Trophy,
         },
         {
+          to: '/regions',
+          label: 'Manage Regions',
+          icon: MapPin,
+        },
+        {
           to: '/players',
           label: 'Manage Players',
           icon: Users,
+        },
+        {
+          to: '/change-password',
+          label: 'Change Password',
+          icon: KeyRound,
         },
       ]
     : [
@@ -68,6 +78,11 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
           to: '/players',
           label: 'My Team Players',
           icon: Users,
+        },
+        {
+          to: '/change-password',
+          label: 'Change Password',
+          icon: KeyRound,
         },
       ];
 

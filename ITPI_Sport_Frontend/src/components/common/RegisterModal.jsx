@@ -14,8 +14,8 @@ import {
   MapPin,
   ChevronDown,
 } from 'lucide-react';
-import { CONTINGENTS_LIST } from '../../data/eventData';
 import { fetchActiveGames } from '../../api/gameApi';
+import { fetchActiveRegions } from '../../api/regionApi';
 import { registerTeamLeader } from '../../api/userApi';
 
 const INITIAL_FORM = {
@@ -23,13 +23,15 @@ const INITIAL_FORM = {
   name: '',
   email: '',
   password: '',
-  region: CONTINGENTS_LIST[0]?.name || 'Uttar Pradesh Regional Chapter (Host)',
+  region: '',
 };
 
 export default function RegisterModal({ isOpen, onClose }) {
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [games, setGames] = useState([]);
   const [loadingGames, setLoadingGames] = useState(false);
+  const [regions, setRegions] = useState([]);
+  const [loadingRegions, setLoadingRegions] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,18 +41,19 @@ export default function RegisterModal({ isOpen, onClose }) {
   useEffect(() => {
     if (!isOpen) return;
 
-    const loadGames = async () => {
-      try {
-        setLoadingGames(true);
-        const list = await fetchActiveGames();
-        setGames(list);
-      } catch {
-        setGames([]);
-      } finally {
-        setLoadingGames(false);
-      }
+    const loadDropdownData = async () => {
+      setLoadingGames(true);
+      setLoadingRegions(true);
+      const [gamesRes, regionsRes] = await Promise.allSettled([
+        fetchActiveGames(),
+        fetchActiveRegions(),
+      ]);
+      setGames(gamesRes.status === 'fulfilled' ? gamesRes.value : []);
+      setRegions(regionsRes.status === 'fulfilled' ? regionsRes.value : []);
+      setLoadingGames(false);
+      setLoadingRegions(false);
     };
-    loadGames();
+    loadDropdownData();
 
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e) => {
@@ -73,6 +76,8 @@ export default function RegisterModal({ isOpen, onClose }) {
 
   const selectedGameName =
     games.find((g) => g._id === formData.tournament)?.name || '';
+  const selectedRegionName =
+    regions.find((r) => r._id === formData.region)?.name || '';
 
   const handleClose = () => {
     setError('');
@@ -110,6 +115,10 @@ export default function RegisterModal({ isOpen, onClose }) {
     }
     if (!formData.tournament) {
       setError('Please select a tournament game.');
+      return;
+    }
+    if (!formData.region) {
+      setError('Please select a region / chapter.');
       return;
     }
 
@@ -184,7 +193,7 @@ export default function RegisterModal({ isOpen, onClose }) {
               <p className="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
                 <strong>{formData.name}</strong> has been registered as Team Leader for{' '}
                 <strong>{selectedGameName}</strong> representing{' '}
-                <strong>{formData.region}</strong>.
+                <strong>{selectedRegionName}</strong>.
               </p>
             </div>
             <button
@@ -305,7 +314,7 @@ export default function RegisterModal({ isOpen, onClose }) {
                     }`}
                   />
                   {openDropdown === 'tournament' && (
-                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl bg-white border border-slate-200 shadow-xl max-h-48 overflow-y-auto py-1">
+                    <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl bg-white border border-slate-200 shadow-xl max-h-44 overflow-y-auto py-1">
                       {loadingGames ? (
                         <div className="px-3.5 py-2 text-xs text-slate-500">
                           Loading games...
@@ -356,8 +365,15 @@ export default function RegisterModal({ isOpen, onClose }) {
                       : 'border-slate-300'
                   }`}
                 >
-                  <span className="truncate block text-slate-900">
-                    {formData.region}
+                  <span
+                    className={`truncate block ${
+                      selectedRegionName
+                        ? 'text-slate-900 font-semibold'
+                        : 'text-slate-500 font-medium'
+                    }`}
+                  >
+                    {selectedRegionName ||
+                      (loadingRegions ? 'Loading regions...' : '-- Choose Region / Chapter --')}
                   </span>
                 </button>
                 <ChevronDown
@@ -367,23 +383,33 @@ export default function RegisterModal({ isOpen, onClose }) {
                 />
                 {openDropdown === 'region' && (
                   <div className="absolute left-0 right-0 bottom-full mb-1.5 z-30 rounded-xl bg-white border border-slate-200 shadow-xl max-h-48 sm:max-h-56 overflow-y-auto py-1">
-                    {CONTINGENTS_LIST.map((c) => {
-                      const isSelected = formData.region === c.name;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => selectOption('region', c.name)}
-                          className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm whitespace-normal leading-snug transition cursor-pointer ${
-                            isSelected
-                              ? 'bg-[#0F3D8C] text-white font-bold'
-                              : 'text-slate-800 hover:bg-blue-50 font-medium'
-                          }`}
-                        >
-                          {c.name}
-                        </button>
-                      );
-                    })}
+                    {loadingRegions ? (
+                      <div className="px-3.5 py-2 text-xs text-slate-500">
+                        Loading regions...
+                      </div>
+                    ) : regions.length === 0 ? (
+                      <div className="px-3.5 py-2 text-xs text-slate-500">
+                        No active regions found
+                      </div>
+                    ) : (
+                      regions.map((r) => {
+                        const isSelected = formData.region === r._id;
+                        return (
+                          <button
+                            key={r._id}
+                            type="button"
+                            onClick={() => selectOption('region', r._id)}
+                            className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm whitespace-normal leading-snug transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#0F3D8C] text-white font-bold'
+                                : 'text-slate-800 hover:bg-blue-50 font-medium'
+                            }`}
+                          >
+                            {r.name}
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
                 )}
               </div>
