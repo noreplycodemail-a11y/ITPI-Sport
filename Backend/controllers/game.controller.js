@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import Game from "../models/game.model.js";
 
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export const createGame = async (req, res) => {
   try {
     const { name, isActive } = req.body;
@@ -41,8 +43,14 @@ export const getAllGames = async (req, res) => {
     if (req.query.active === "true") filter.isActive = true;
     if (req.query.active === "false") filter.isActive = false;
 
+    const search = req.query.search?.trim();
+    if (search) {
+      filter.name = new RegExp(escapeRegex(search), "i");
+    }
+
     const games = await Game.find(filter)
       .populate("addedby", "name email role")
+      .sort({ createdAt: -1 });
       
 
     res.status(200).json({ count: games.length, games });

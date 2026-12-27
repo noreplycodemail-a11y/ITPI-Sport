@@ -1,24 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Trophy, Plus, Pencil, Trash2, Search, Filter } from 'lucide-react';
 import {
   fetchGames,
   updateGame,
   deleteGame,
 } from '../api/game.api';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
+import useDebounce from '../hooks/useDebounce';
 
 export default function GamesPage() {
   const navigate = useNavigate();
   const [games, setGames] = useState([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const debouncedSearch = useDebounce(search, 400);
 
   useEffect(() => {
     const loadGames = async () => {
       try {
         setLoading(true);
-        const list = await fetchGames();
+        const params = {};
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (statusFilter === 'active') params.active = 'true';
+        if (statusFilter === 'inactive') params.active = 'false';
+
+        const list = await fetchGames(params);
         setGames(list);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load games');
@@ -27,7 +37,7 @@ export default function GamesPage() {
       }
     };
     loadGames();
-  }, []);
+  }, [debouncedSearch, statusFilter]);
 
   const handleToggleStatus = async (game) => {
     setError('');
@@ -85,6 +95,33 @@ export default function GamesPage() {
           <Plus className="w-4 h-4" />
           <span>Add Game</span>
         </button>
+      </div>
+
+      {/* Search & Status Filter */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search game name..."
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
+          />
+        </div>
+
+        <div className="relative sm:w-48">
+          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
       </div>
 
       {error && (

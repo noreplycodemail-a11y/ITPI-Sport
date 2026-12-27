@@ -13,7 +13,7 @@ import GamesPage from './pages/GamesPage';
 import GameFormPage from './pages/GameFormPage';
 import PlayersPage from './pages/PlayersPage';
 import PlayerFormPage from './pages/PlayerFormPage';
-import ChangePasswordPage from './pages/ChangePasswordPage';
+import ProfilePage from './pages/ProfilePage';
 import RegionsPage from './pages/RegionsPage';
 import RegionFormPage from './pages/RegionFormPage';
 
@@ -77,7 +77,8 @@ export default function App() {
           <Route path="players" element={<PlayersPage />} />
           <Route path="players/add" element={<PlayerFormPage />} />
           <Route path="players/edit/:id" element={<PlayerFormPage />} />
-          <Route path="change-password" element={<ChangePasswordPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="change-password" element={<Navigate to="/profile" replace />} />
         </Route>
 
         <Route path="*" element={<Navigate to={getDefaultPath()} replace />} />

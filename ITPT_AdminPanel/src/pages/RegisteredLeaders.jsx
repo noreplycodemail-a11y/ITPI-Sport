@@ -1,25 +1,41 @@
 import React, { useState, useEffect } from "react";
-import { Eye, CalendarCheck, Trash2 } from "lucide-react";
+import { Eye, CalendarCheck, Trash2, Filter } from "lucide-react";
 import { confirmAction, showSuccess, showInfo } from "../utils/sweetAlert";
-import { fetchTeamLeaders, verifyUser  } from "../api/user.api";
+import { fetchTeamLeaders, verifyUser } from "../api/user.api";
+import { fetchGames } from "../api/game.api";
 import useDebounce from "../hooks/useDebounce";
 
 export default function RegisteredLeaders() {
   const [leaders, setLeaders] = useState([]);
+  const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [filterGame, setFilterGame] = useState("all");
   const [selectedLeader, setSelectedLeader] = useState(null);
 
   const debouncedSearch = useDebounce(search, 400);
 
   useEffect(() => {
+    const loadGames = async () => {
+      try {
+        const list = await fetchGames();
+        setGames(list);
+      } catch {
+        // Keep page usable even if games dropdown fails to load
+      }
+    };
+    loadGames();
+  }, []);
+
+  useEffect(() => {
     const loadLeaders = async () => {
       try {
         setLoading(true);
-        const params = debouncedSearch.trim()
-          ? { search: debouncedSearch.trim() }
-          : {};
+        const params = {};
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (filterGame !== "all") params.game = filterGame;
+
         const list = await fetchTeamLeaders(params);
         setLeaders(list);
       } catch (err) {
@@ -29,7 +45,7 @@ export default function RegisteredLeaders() {
       }
     };
     loadLeaders();
-  }, [debouncedSearch]);
+  }, [debouncedSearch, filterGame]);
 
   const handleDelete = async (id) => {
     const confirmed = await confirmAction({
@@ -91,13 +107,31 @@ export default function RegisteredLeaders() {
           </p>
         </div>
 
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, email, tournament..."
-          className="w-full sm:w-72 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:border-[#0F3D8C] focus:outline-none"
-        />
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative sm:w-52">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+            <select
+              value={filterGame}
+              onChange={(e) => setFilterGame(e.target.value)}
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-800 focus:border-[#0F3D8C] focus:outline-none cursor-pointer"
+            >
+              <option value="all">All Games</option>
+              {games.map((g) => (
+                <option key={g._id} value={g._id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email, tournament..."
+            className="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:border-[#0F3D8C] focus:outline-none"
+          />
+        </div>
       </div>
 
       {error && (

@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import Region from "../models/region.model.js";
 
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export const createRegion = async (req, res) => {
   try {
     const { regionId, name, code, representative, role, isHost, isActive } = req.body;
@@ -62,6 +64,12 @@ export const getAllRegions = async (req, res) => {
     const filter = {};
     if (req.query.active === "true") filter.isActive = true;
     if (req.query.active === "false") filter.isActive = false;
+
+    const search = req.query.search?.trim();
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), "i");
+      filter.$or = [{ name: regex }, { code: regex }, { regionId: regex }];
+    }
 
     const regions = await Region.find(filter)
       .populate("addedBy", "name email role")

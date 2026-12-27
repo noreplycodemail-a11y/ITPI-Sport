@@ -1,7 +1,7 @@
 import api from './axios';
 
-export const fetchGames = async () => {
-  const { data } = await api.get('/api/games/get');
+export const fetchGames = async (params = {}) => {
+  const { data } = await api.get('/api/games/get', { params });
   return data.games || [];
 };
 

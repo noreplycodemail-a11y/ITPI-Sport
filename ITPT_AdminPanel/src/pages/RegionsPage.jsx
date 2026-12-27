@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Plus, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Plus, Pencil, Trash2, Search, Filter } from 'lucide-react';
 import {
   fetchRegions,
   updateRegion,
   deleteRegion,
 } from '../api/region.api';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
+import useDebounce from '../hooks/useDebounce';
 
 const formatDate = (region) => {
   const date = region.createdAt
@@ -27,14 +28,23 @@ const formatDate = (region) => {
 export default function RegionsPage() {
   const navigate = useNavigate();
   const [regions, setRegions] = useState([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const debouncedSearch = useDebounce(search, 400);
 
   useEffect(() => {
     const loadRegions = async () => {
       try {
         setLoading(true);
-        const list = await fetchRegions();
+        const params = {};
+        if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+        if (statusFilter === 'active') params.active = 'true';
+        if (statusFilter === 'inactive') params.active = 'false';
+
+        const list = await fetchRegions(params);
         setRegions(list);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load regions');
@@ -43,7 +53,7 @@ export default function RegionsPage() {
       }
     };
     loadRegions();
-  }, []);
+  }, [debouncedSearch, statusFilter]);
 
   const handleToggleStatus = async (region) => {
     setError('');
@@ -101,6 +111,33 @@ export default function RegionsPage() {
           <Plus className="w-4 h-4" />
           <span>Add Region</span>
         </button>
+      </div>
+
+      {/* Search & Status Filter */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search region name or code..."
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
+          />
+        </div>
+
+        <div className="relative sm:w-48">
+          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
       </div>
 
       {error && (

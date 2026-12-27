@@ -1,7 +1,7 @@
 import api from './axios';
 
-export const fetchRegions = async () => {
-  const { data } = await api.get('/api/regions/get');
+export const fetchRegions = async (params = {}) => {
+  const { data } = await api.get('/api/regions/get', { params });
   return data.regions || [];
 };
 

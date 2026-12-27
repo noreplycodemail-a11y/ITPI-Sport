@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 import Region from "../models/region.model.js";
 import Game from "../models/game.model.js";
+import { sendLeaderVerifiedEmail } from "./contactMail.controller.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -121,6 +122,13 @@ export const getTeamLeaders = async (req, res) => {
     const filter = { role: "Teamleader" };
     const search = req.query.search?.trim();
 
+    if (req.query.game && req.query.game !== "all") {
+      if (!mongoose.Types.ObjectId.isValid(req.query.game)) {
+        return res.status(400).json({ message: "Invalid game ID" });
+      }
+      filter.game = req.query.game;
+    }
+
     if (search) {
       const regex = new RegExp(escapeRegex(search), "i");
       const [matchedGames, matchedRegions] = await Promise.all([
@@ -200,6 +208,14 @@ export const verifyUser = async (req, res) => {
 
     user.isVerified = !user.isVerified;
     await user.save();
+
+    if (user.isVerified) {
+      try {
+        await sendLeaderVerifiedEmail({ name: user.name, email: user.email });
+      } catch (mailError) {
+        console.error("Leader verification email failed:", mailError.message);
+      }
+    }
 
     return res.status(200).json({
       message: `User verification status updated to ${user.isVerified}`,
