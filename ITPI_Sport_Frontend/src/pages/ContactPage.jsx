@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { 
   Mail, Phone, MapPin, Calendar, Clock, Send, CheckCircle2, 
   HelpCircle, MessageSquare, Building2, User, FileText, 
-  ArrowRight, AlertCircle, ChevronDown, ChevronUp
+  ArrowRight, AlertCircle, ChevronDown, ChevronUp, Loader2
 } from 'lucide-react';
 import { 
   ITPI_OFFICE_MAP_URL, 
@@ -13,6 +13,7 @@ import {
   ITPI_WHATSAPP_LINK
 } from '../constants/contactLinks';
 import { submitContactInquiry } from '../api/contact.Api';
+import FormLoader from '../components/common/FormLoader';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -238,7 +239,8 @@ export default function ContactPage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <form onSubmit={handleSubmit} noValidate className="relative space-y-5 rounded-xl">
+                <FormLoader show={isSubmitting} text="Submitting Inquiry..." />
                 <div className="border-b border-slate-100 pb-4">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
                     Direct Secretariat Inquiry Form
@@ -399,7 +401,7 @@ export default function ContactPage() {
                   disabled={isSubmitting}
                   className="w-full py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-red-950/20 hover:-translate-y-0.5 transition cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
+                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   <span>{isSubmitting ? 'Submitting...' : 'Submit Inquiry to Secretariat'}</span>
                 </button>
 

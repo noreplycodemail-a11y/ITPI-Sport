@@ -5,8 +5,6 @@ import { isAuthenticated, getUser } from './api/auth';
 import AdminLayout from './components/layout/AdminLayout';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
-import ChapterNominationsPage from './pages/ChapterNominationsPage';
-import IndividualDelegatesPage from './pages/IndividualDelegatesPage';
 import ContactEnquiriesPage from './pages/ContactEnquiriesPage';
 import RegisteredLeaders from './pages/RegisteredLeaders';
 import GamesPage from './pages/GamesPage';
@@ -64,8 +62,6 @@ export default function App() {
         >
           <Route index element={<Navigate to={getDefaultPath()} replace />} />
           <Route path="dashboard" element={<AdminRoute><DashboardPage /></AdminRoute>} />
-          <Route path="chapter-nominations" element={<AdminRoute><ChapterNominationsPage /></AdminRoute>} />
-          <Route path="individual-delegates" element={<AdminRoute><IndividualDelegatesPage /></AdminRoute>} />
           <Route path="enquiries" element={<AdminRoute><ContactEnquiriesPage /></AdminRoute>} />
           <Route path="leaders" element={<AdminRoute><RegisteredLeaders /></AdminRoute>} />
           <Route path="games" element={<AdminRoute><GamesPage /></AdminRoute>} />

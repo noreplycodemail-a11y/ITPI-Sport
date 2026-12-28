@@ -54,6 +54,27 @@ export const sendContactSuccessEmail = async ({ name, email, queryTopic, message
   });
 };
 
+export const sendLeaderRegistrationEmail = async ({ name, email, gameName, regionName }) => {
+  const safeName = escapeHtml(name);
+  const safeGame = escapeHtml(gameName || "Not Specified");
+  const safeRegion = escapeHtml(regionName || "Not Specified");
+
+  await sendBrandedMail({
+    to: email,
+    subject: "Team Leader Registration Received - 2nd ITPI National Sports Meet 2027",
+    text: `Hello ${name},\n\nThank you for registering as a Team Leader for the 2nd ITPI National Sports Meet 2027.\n\nSport / Game: ${gameName || "Not Specified"}\nRegion / Chapter: ${regionName || "Not Specified"}\n\nYour registration has been received successfully and is currently pending Admin verification. Once approved, you will receive another email with the Admin Panel login link.\n\nRegards,\nITPI Sports Organizing Secretariat`,
+    bodyHtml: `
+      <p style="margin-top: 0;">Hello <strong>${safeName}</strong>,</p>
+      <p>Your <strong>Team Leader registration</strong> for the <strong>2nd ITPI National Sports Meet 2027</strong> has been submitted successfully.</p>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin: 16px 0; font-size: 13px;">
+        <p style="margin: 0 0 6px;"><strong>Tournament / Game:</strong> ${safeGame}</p>
+        <p style="margin: 0;"><strong>Region / Chapter:</strong> ${safeRegion}</p>
+      </div>
+      <p>Your account is currently <strong>pending Admin verification</strong>. Once verified by the Organizing Secretariat, you will receive another email with your Admin Panel login link.</p>
+    `,
+  });
+};
+
 export const sendLeaderVerifiedEmail = async ({ name, email }) => {
   const safeName = escapeHtml(name);
 

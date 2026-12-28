@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { ArrowLeft, Upload, RotateCcw, Send, X, Lock } from "lucide-react";
+import { ArrowLeft, Upload, RotateCcw, Send, X, Lock, Loader2 } from "lucide-react";
 import { fetchPlayers, createPlayer, updatePlayer } from "../api/player.api";
 import { fetchGames } from "../api/game.api";
 import { fetchRegions } from "../api/region.api";
@@ -8,6 +8,7 @@ import { fetchTeamLeaders } from "../api/user.api";
 import { getUser } from "../api/auth";
 import { API_BASE_URL } from "../api/axios";
 import { showSuccess, showError } from "../utils/sweetAlert";
+import FormLoader from "../components/common/FormLoader";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
@@ -313,8 +314,9 @@ export default function PlayerFormPage() {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-5"
+          className="relative bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-5"
         >
+          <FormLoader show={saving} text={isEdit ? "Updating Player..." : "Submitting Player..."} />
           {/* Top Section: Chapter/Sport/Name/Membership + Photograph */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-5 items-start">
             <div className="md:col-span-3 space-y-4">
@@ -667,7 +669,8 @@ export default function PlayerFormPage() {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer transition"
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-xs font-bold text-slate-700 cursor-pointer transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset</span>
@@ -679,7 +682,7 @@ export default function PlayerFormPage() {
                 disabled={saving}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#d91c24] hover:bg-[#b7151c] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition shadow-sm"
               >
-                <Send className="w-3.5 h-3.5" />
+                {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 <span>
                   {saving
                     ? "Submitting..."

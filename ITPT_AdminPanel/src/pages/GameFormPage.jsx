@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { fetchGames, createGame, updateGame } from '../api/game.api';
 import { showSuccess, showError } from '../utils/sweetAlert';
+import FormLoader from '../components/common/FormLoader';
 
 export default function GameFormPage() {
   const navigate = useNavigate();
@@ -116,8 +117,9 @@ export default function GameFormPage() {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-5"
+          className="relative bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-5"
         >
+          <FormLoader show={saving} text={isEdit ? 'Updating Game...' : 'Saving Game...'} />
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               Game Name *
@@ -145,7 +147,8 @@ export default function GameFormPage() {
             <button
               type="button"
               onClick={() => navigate('/games')}
-              className="px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 cursor-pointer transition"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition"
             >
               Cancel
             </button>
@@ -154,7 +157,7 @@ export default function GameFormPage() {
               disabled={saving}
               className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition"
             >
-              <Save className="w-4 h-4" />
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{saving ? 'Saving...' : isEdit ? 'Update Game' : 'Save Game'}</span>
             </button>
           </div>

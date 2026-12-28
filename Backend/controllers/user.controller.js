@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 import Region from "../models/region.model.js";
 import Game from "../models/game.model.js";
-import { sendLeaderVerifiedEmail } from "./contactMail.controller.js";
+import { sendLeaderRegistrationEmail, sendLeaderVerifiedEmail } from "./contactMail.controller.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -26,7 +26,8 @@ export const userRegistration = async (req, res) => {
       return res.status(400).json({ message: "Invalid region ID" });
     }
 
-    const existingUser = await User.findOne({ email });
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ message: "User already exists" });
     }
@@ -39,14 +40,31 @@ export const userRegistration = async (req, res) => {
     }
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       role: role || "Teamleader",
       game: game || null,
       region: region || null,
       isVerified: verificationStatus,
     });
+
+    if (user.role === "Teamleader") {
+      try {
+        const [gameDoc, regionDoc] = await Promise.all([
+          game ? Game.findById(game).select("name").lean() : null,
+          region ? Region.findById(region).select("name").lean() : null,
+        ]);
+        await sendLeaderRegistrationEmail({
+          name: user.name,
+          email: user.email,
+          gameName: gameDoc?.name,
+          regionName: regionDoc?.name,
+        });
+      } catch (mailError) {
+        console.error("Leader registration email failed:", mailError.message);
+      }
+    }
 
     const userData = user.toObject();
     delete userData.password;

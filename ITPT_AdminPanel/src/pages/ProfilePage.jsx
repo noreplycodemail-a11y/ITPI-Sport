@@ -11,9 +11,11 @@ import {
   Save,
   BadgeCheck,
   CalendarDays,
+  Loader2,
 } from 'lucide-react';
 import { getUser, changePassword } from '../api/auth';
 import { showSuccess } from '../utils/sweetAlert';
+import FormLoader from '../components/common/FormLoader';
 
 export default function ProfilePage() {
   const user = getUser();
@@ -199,7 +201,8 @@ export default function ProfilePage() {
         </div>
 
         {/* Right: Change Password Card */}
-        <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col">
+        <div className="lg:col-span-7 relative bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col">
+          <FormLoader show={saving} text="Updating Password..." />
           <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
             <div className="p-2.5 rounded-xl bg-blue-50 text-[#0f3d8c] shrink-0">
               <KeyRound className="w-5 h-5" />
@@ -299,7 +302,7 @@ export default function ProfilePage() {
                 disabled={saving}
                 className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition shrink-0"
               >
-                <Save className="w-4 h-4" />
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>{saving ? 'Updating...' : 'Update Password'}</span>
               </button>
             </div>

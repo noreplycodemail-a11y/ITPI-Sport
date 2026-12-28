@@ -13,10 +13,12 @@ import {
   Trophy,
   MapPin,
   ChevronDown,
+  Loader2,
 } from 'lucide-react';
 import { fetchActiveGames } from '../../api/gameApi';
 import { fetchActiveRegions } from '../../api/regionApi';
 import { registerTeamLeader } from '../../api/userApi';
+import FormLoader from './FormLoader';
 
 const INITIAL_FORM = {
   tournament: '',
@@ -205,7 +207,8 @@ export default function RegisterModal({ isOpen, onClose }) {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-8 space-y-4 sm:space-y-6">
+          <form onSubmit={handleSubmit} noValidate className="relative p-4 sm:p-8 space-y-4 sm:space-y-6">
+            <FormLoader show={isSubmitting} text="Registering Team Leader..." />
             {error && (
               <div
                 role="alert"
@@ -419,16 +422,18 @@ export default function RegisterModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={handleClose}
-                className="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-bold uppercase tracking-wider cursor-pointer transition whitespace-nowrap text-center"
+                disabled={isSubmitting}
+                className="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-50 text-xs font-bold uppercase tracking-wider cursor-pointer transition whitespace-nowrap text-center"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full sm:w-auto px-6 sm:px-7 py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider shadow-lg shadow-red-950/20 cursor-pointer transition hover:-translate-y-0.5 whitespace-nowrap text-center"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 rounded-xl bg-gradient-to-r from-[#DC2626] to-[#B70D2B] hover:from-red-600 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider shadow-lg shadow-red-950/20 cursor-pointer transition hover:-translate-y-0.5 whitespace-nowrap text-center"
               >
-                {isSubmitting ? 'Registering...' : 'Register Team Leader'}
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{isSubmitting ? 'Registering...' : 'Register Team Leader'}</span>
               </button>
             </div>
           </form>

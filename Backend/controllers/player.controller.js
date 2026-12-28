@@ -2,10 +2,11 @@ import mongoose from "mongoose";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import Player from "../models/player.model.js";
+import Player from "../models/player.model.js"; 
 import Game from "../models/game.model.js";
 import Region from "../models/region.model.js";
 import User from "../models/user.model.js";
+import { uploadToCloudinary, deleteFromCloudinary } from "../config/cloudinary.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,12 +18,13 @@ const canModifyPlayer = (user, player) =>
   player.teamLeader?.toString() === user._id.toString() ||
   player.addedBy.toString() === user._id.toString();
 
-const toUploadUrl = (file) => (file ? `/uploads/players/${file.filename}` : "");
-
-const removeLocalFile = (fileUrl) => {
-  if (!fileUrl || !fileUrl.startsWith("/uploads/players/")) return;
-  const fullPath = path.join(__dirname, "..", fileUrl);
-  fs.unlink(fullPath, () => {});
+const deletePlayerAsset = async (fileUrl) => {
+  if (!fileUrl) return;
+  if (fileUrl.startsWith("/uploads/players/")) {
+    fs.unlink(path.join(__dirname, "..", fileUrl), () => {});
+    return;
+  }
+  await deleteFromCloudinary(fileUrl);
 };
 
 const playerPopulate = [
@@ -102,6 +104,10 @@ export const createPlayer = async (req, res) => {
 
     const photoFile = req.files?.photo?.[0];
     const signFile = req.files?.signature?.[0];
+    const [photoUrl, signatureUrl] = await Promise.all([
+      photoFile ? uploadToCloudinary(photoFile.buffer) : "",
+      signFile ? uploadToCloudinary(signFile.buffer) : "",
+    ]);
 
     const player = await Player.create({
       region: regionId,
@@ -113,8 +119,8 @@ export const createPlayer = async (req, res) => {
       mailingAddress: mailingAddress.trim(),
       mobile: mobile.trim(),
       email: email.trim().toLowerCase(),
-      photo: toUploadUrl(photoFile),
-      playerSignature: toUploadUrl(signFile),
+      photo: photoUrl,
+      playerSignature: signatureUrl,
       chairmanEndorsement: chairmanEndorsement?.trim() || "",
       teamLeader: teamLeaderId,
       addedBy,
@@ -275,15 +281,20 @@ export const updatePlayer = async (req, res) => {
     }
 
     const photoFile = req.files?.photo?.[0];
-    if (photoFile) {
-      removeLocalFile(player.photo);
-      player.photo = toUploadUrl(photoFile);
+    const signFile = req.files?.signature?.[0];
+    const [newPhotoUrl, newSignUrl] = await Promise.all([
+      photoFile ? uploadToCloudinary(photoFile.buffer) : null,
+      signFile ? uploadToCloudinary(signFile.buffer) : null,
+    ]);
+
+    if (newPhotoUrl) {
+      await deletePlayerAsset(player.photo);
+      player.photo = newPhotoUrl;
     }
 
-    const signFile = req.files?.signature?.[0];
-    if (signFile) {
-      removeLocalFile(player.playerSignature);
-      player.playerSignature = toUploadUrl(signFile);
+    if (newSignUrl) {
+      await deletePlayerAsset(player.playerSignature);
+      player.playerSignature = newSignUrl;
     }
 
     await player.save();
@@ -312,8 +323,10 @@ export const deletePlayer = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    removeLocalFile(player.photo);
-    removeLocalFile(player.playerSignature);
+    await Promise.all([
+      deletePlayerAsset(player.photo),
+      deletePlayerAsset(player.playerSignature),
+    ]);
     await player.deleteOne();
     res.status(200).json({ message: "Player deleted successfully" });
   } catch (error) {

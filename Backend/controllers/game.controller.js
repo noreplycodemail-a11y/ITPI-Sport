@@ -50,7 +50,7 @@ export const getAllGames = async (req, res) => {
 
     const games = await Game.find(filter)
       .populate("addedby", "name email role")
-      .sort({ createdAt: -1 });
+      
       
 
     res.status(200).json({ count: games.length, games });
