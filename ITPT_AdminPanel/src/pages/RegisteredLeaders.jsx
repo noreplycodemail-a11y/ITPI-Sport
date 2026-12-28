@@ -1,20 +1,32 @@
 import React, { useState, useEffect } from "react";
-import { Eye, CalendarCheck, Trash2, Filter } from "lucide-react";
+import { Eye, CalendarCheck, Filter, Loader2 } from "lucide-react";
 import { confirmAction, showSuccess, showInfo } from "../utils/sweetAlert";
 import { fetchTeamLeaders, verifyUser } from "../api/user.api";
 import { fetchGames } from "../api/game.api";
 import useDebounce from "../hooks/useDebounce";
+import usePagination from "../hooks/usePagination";
+import TablePagination from "../components/common/TablePagination";
 
 export default function RegisteredLeaders() {
   const [leaders, setLeaders] = useState([]);
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [verifyingId, setVerifyingId] = useState(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filterGame, setFilterGame] = useState("all");
   const [selectedLeader, setSelectedLeader] = useState(null);
 
   const debouncedSearch = useDebounce(search, 400);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    startIndex,
+    paginatedItems: paginatedLeaders,
+    setPage,
+    setPageSize,
+  } = usePagination(leaders, [debouncedSearch, filterGame]);
 
   useEffect(() => {
     const loadGames = async () => {
@@ -47,49 +59,40 @@ export default function RegisteredLeaders() {
     loadLeaders();
   }, [debouncedSearch, filterGame]);
 
-  const handleDelete = async (id) => {
-    const confirmed = await confirmAction({
-      title: "Delete Leader?",
-      text: "Are you sure you want to delete this team leader?",
-    });
-    if (!confirmed) return;
-    setLeaders((prev) => prev.filter((l) => l._id !== id));
-    showSuccess("Deleted!", "Team leader removed.");
-  };
-
   const handleVerify = async (leader) => {
-  const confirmed = await confirmAction({
-    title: leader.isVerified ? "Unverify Leader?" : "Verify Leader?",
-    text: leader.isVerified
-      ? `Are you sure you want to unverify ${leader.name}?`
-      : `Are you sure you want to verify ${leader.name}?`,
-  });
+    if (verifyingId) return;
 
-  if (!confirmed) return;
+    const confirmed = await confirmAction({
+      title: leader.isVerified ? "Unverify Leader?" : "Verify Leader?",
+      text: leader.isVerified
+        ? `Are you sure you want to unverify ${leader.name}?`
+        : `Are you sure you want to verify ${leader.name}?`,
+    });
 
-  try {
-    const data = await verifyUser(leader._id);
+    if (!confirmed) return;
 
-    setLeaders((prev) =>
-      prev.map((l) =>
-        l._id === leader._id
-          ? { ...l, isVerified: data.isVerified }
-          : l
-      )
-    );
+    try {
+      setVerifyingId(leader._id);
+      const data = await verifyUser(leader._id);
 
-    showSuccess(
-      "Success!",
-      data.message
-    );
+      setLeaders((prev) =>
+        prev.map((l) =>
+          l._id === leader._id
+            ? { ...l, isVerified: data.isVerified }
+            : l
+        )
+      );
 
-  } catch (error) {
-    showInfo(
-      "Error",
-      error.response?.data?.message || "Failed to update verification status"
-    );
-  }
-};
+      showSuccess("Success!", data.message);
+    } catch (error) {
+      showInfo(
+        "Error",
+        error.response?.data?.message || "Failed to update verification status"
+      );
+    } finally {
+      setVerifyingId(null);
+    }
+  };
 
   const getRegionName = (region) =>
     region?.name || (typeof region === "string" ? region : "") || "N/A";
@@ -102,8 +105,15 @@ export default function RegisteredLeaders() {
           <h1 className="text-xl sm:text-2xl font-black text-slate-900">
             Registered Leaders
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Total {leaders.length} team leader{leaders.length !== 1 ? "s" : ""}
+          <p className="text-xs sm:text-sm text-slate-500 flex items-center gap-1.5">
+            {loading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0f3d8c]" />
+                <span>Loading team leaders...</span>
+              </>
+            ) : (
+              `Total ${leaders.length} team leader${leaders.length !== 1 ? "s" : ""}`
+            )}
           </p>
         </div>
 
@@ -165,10 +175,10 @@ export default function RegisteredLeaders() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {leaders.map((l, idx) => (
+                {paginatedLeaders.map((l, idx) => (
                   <tr key={l._id} className="hover:bg-slate-50/60 transition">
                     <td className="px-3 py-2.5 font-semibold text-slate-500">
-                      {idx + 1}
+                      {startIndex + idx + 1}
                     </td>
                     <td className="px-3 py-2.5 font-bold text-slate-900">
                       {l.name}
@@ -197,26 +207,21 @@ export default function RegisteredLeaders() {
 
                         {/* Verify — CalendarCheck */}
                         <button
-  onClick={() => handleVerify(l)}
-  title={l.isVerified ? "Unverify" : "Verify"}
-  aria-label={l.isVerified ? "Unverify" : "Verify"}
-  className={`p-1.5 rounded-md transition cursor-pointer ${
-    l.isVerified
-      ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-      : "bg-amber-50 text-amber-600 hover:bg-amber-100"
-  }`}
->
-  <CalendarCheck size={14} strokeWidth={2} />
-</button>
-
-                        {/* Delete — Dustbin (Trash2) */}
-                        <button
-                          onClick={() => handleDelete(l._id)}
-                          title="Delete"
-                          aria-label="Delete"
-                          className="p-1.5 rounded-md bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
+                          onClick={() => handleVerify(l)}
+                          disabled={verifyingId === l._id}
+                          title={l.isVerified ? "Unverify" : "Verify"}
+                          aria-label={l.isVerified ? "Unverify" : "Verify"}
+                          className={`p-1.5 rounded-md transition cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed ${
+                            l.isVerified
+                              ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                              : "bg-amber-50 text-amber-600 hover:bg-amber-100"
+                          }`}
                         >
-                          <Trash2 size={14} strokeWidth={2} />
+                          {verifyingId === l._id ? (
+                            <Loader2 size={14} strokeWidth={2} className="animate-spin" />
+                          ) : (
+                            <CalendarCheck size={14} strokeWidth={2} />
+                          )}
                         </button>
                       </div>
                     </td>
@@ -225,6 +230,14 @@ export default function RegisteredLeaders() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="team leaders"
+          />
         </div>
       )}
 

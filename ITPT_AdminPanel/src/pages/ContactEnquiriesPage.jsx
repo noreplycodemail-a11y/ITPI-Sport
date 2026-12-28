@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
   MessageSquare, Search, Download, Trash2, Eye,
-  Phone, Mail, Filter, ChevronDown, X
+  Phone, Mail, Filter, ChevronDown, X, Loader2
 } from 'lucide-react';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
 import { fetchContacts, removeContact } from '../api/contact.api';
 import useDebounce from '../hooks/useDebounce';
+import usePagination from '../hooks/usePagination';
+import TablePagination from '../components/common/TablePagination';
 
 const formatDate = (value) => {
   if (!value) return 'N/A';
@@ -45,6 +47,15 @@ export default function ContactEnquiriesPage() {
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
 
   const debouncedSearch = useDebounce(searchQuery, 400);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    startIndex,
+    paginatedItems: paginatedEnquiries,
+    setPage,
+    setPageSize,
+  } = usePagination(enquiries, [selectedTopic, debouncedSearch]);
 
   useEffect(() => {
     const loadContacts = async () => {
@@ -139,6 +150,7 @@ export default function ContactEnquiriesPage() {
         <StatCard
           label="TOTAL INQUIRIES"
           value={totalInquiries}
+          loading={loading}
           color="blue"
           icon={<MessageSquare className="w-5 h-5" />}
         />
@@ -146,6 +158,7 @@ export default function ContactEnquiriesPage() {
         <StatCard
           label="PHONE CONTACTS"
           value={phoneContacts}
+          loading={loading}
           color="emerald"
           icon={<Phone className="w-5 h-5" />}
         />
@@ -163,7 +176,16 @@ export default function ContactEnquiriesPage() {
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <span className="font-bold text-slate-800">Inquiry Submissions</span>
             <span className="text-slate-300">•</span>
-            <span className="text-slate-500">Showing {enquiries.length} tickets</span>
+            <span className="text-slate-500 inline-flex items-center gap-1.5">
+              {loading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0f3d8c]" />
+                  <span>Loading tickets...</span>
+                </>
+              ) : (
+                `Showing ${enquiries.length} tickets`
+              )}
+            </span>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -250,10 +272,10 @@ export default function ContactEnquiriesPage() {
                   </td>
                 </tr>
               ) : (
-                enquiries.map((item, idx) => (
+                paginatedEnquiries.map((item, idx) => (
                   <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 px-4 font-bold text-slate-700 whitespace-nowrap">
-                      {idx + 1}
+                      {startIndex + idx + 1}
                     </td>
 
                     <td className="py-3.5 px-4 font-medium text-slate-600 whitespace-nowrap">
@@ -300,6 +322,16 @@ export default function ContactEnquiriesPage() {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="enquiries"
+          />
+        )}
       </div>
 
       {/* Detail Modal */}
@@ -393,7 +425,7 @@ export default function ContactEnquiriesPage() {
 }
 
 // Reusable helpers
-function StatCard({ label, value, sub, color, icon }) {
+function StatCard({ label, value, loading = false, sub, color, icon }) {
   const colorMap = {
     blue: { border: 'border-l-[#0f3d8c]', bg: 'bg-blue-50', text: 'text-[#0f3d8c]', subText: 'text-slate-400' },
     indigo: { border: 'border-l-indigo-600', bg: 'bg-indigo-50', text: 'text-indigo-600', subText: 'text-indigo-700' },
@@ -404,7 +436,13 @@ function StatCard({ label, value, sub, color, icon }) {
     <div className={`p-4 rounded-lg bg-white border border-slate-200/80 shadow-xs border-l-4 ${c.border} flex items-center justify-between`}>
       <div>
         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
-        <p className="text-2xl font-serif font-black text-slate-900 mt-0.5">{value}</p>
+        <div className="h-8 flex items-center mt-0.5">
+          {loading ? (
+            <Loader2 className="w-5 h-5 text-[#0f3d8c] animate-spin" />
+          ) : (
+            <p className="text-2xl font-serif font-black text-slate-900">{value}</p>
+          )}
+        </div>
         <span className={`text-[11px] font-medium ${c.subText}`}>{sub}</span>
       </div>
       <div className={`p-2.5 rounded-xl ${c.bg} ${c.text}`}>{icon}</div>

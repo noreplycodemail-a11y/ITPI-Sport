@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, Plus, Eye, Pencil, Trash2, Search, Filter } from "lucide-react";
+import { Users, Plus, Eye, Pencil, Trash2, Search, Filter, UserCheck, Loader2 } from "lucide-react";
 import { confirmAction, showSuccess, showError } from "../utils/sweetAlert";
 import { fetchPlayers, updatePlayer, deletePlayer } from "../api/player.api";
 import { fetchGames } from "../api/game.api";
+import { fetchTeamLeaders } from "../api/user.api";
 import { getUser } from "../api/auth";
 import { API_BASE_URL } from "../api/axios";
 import useDebounce from "../hooks/useDebounce";
+import usePagination from "../hooks/usePagination";
+import TablePagination from "../components/common/TablePagination";
 
 const toImageUrl = (path) => {
   if (!path) return "";
@@ -21,24 +24,39 @@ export default function PlayersPage() {
 
   const [players, setPlayers] = useState([]);
   const [games, setGames] = useState([]);
+  const [teamLeaders, setTeamLeaders] = useState([]);
   const [search, setSearch] = useState("");
   const [filterGame, setFilterGame] = useState("all");
+  const [filterLeader, setFilterLeader] = useState("all");
   const [loading, setLoading] = useState(true);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
   const debouncedSearch = useDebounce(search, 400);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    startIndex,
+    paginatedItems: paginatedPlayers,
+    setPage,
+    setPageSize,
+  } = usePagination(players, [debouncedSearch, filterGame, filterLeader]);
 
   useEffect(() => {
     if (!isAdmin) return;
-    const loadGames = async () => {
+    const loadFilters = async () => {
       try {
-        const gamesList = await fetchGames();
+        const [gamesList, leadersList] = await Promise.all([
+          fetchGames(),
+          fetchTeamLeaders(),
+        ]);
         setGames(gamesList);
+        setTeamLeaders(leadersList);
       } catch (err) {
-        showError("Error", err.response?.data?.message || "Failed to load games");
+        showError("Error", err.response?.data?.message || "Failed to load filters");
       }
     };
-    loadGames();
+    loadFilters();
   }, [isAdmin]);
 
   useEffect(() => {
@@ -48,6 +66,7 @@ export default function PlayersPage() {
         const params = {};
         if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
         if (isAdmin && filterGame !== "all") params.game = filterGame;
+        if (isAdmin && filterLeader !== "all") params.teamLeader = filterLeader;
 
         const playersList = await fetchPlayers(params);
         setPlayers(playersList);
@@ -58,7 +77,11 @@ export default function PlayersPage() {
       }
     };
     loadPlayers();
-  }, [isAdmin, debouncedSearch, filterGame]);
+  }, [isAdmin, debouncedSearch, filterGame, filterLeader]);
+
+  const activeLeader = isAdmin
+    ? teamLeaders.find((l) => l._id === filterLeader)
+    : null;
 
   const handleToggleStatus = async (player) => {
     const nextStatus = player.isActive === false;
@@ -107,8 +130,15 @@ export default function PlayersPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit">
-            Showing {players.length} Players
+          <div className="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit inline-flex items-center gap-1.5">
+            {loading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0f3d8c]" />
+                <span>Loading...</span>
+              </>
+            ) : (
+              `Showing ${players.length} Players`
+            )}
           </div>
           <button
             type="button"
@@ -122,33 +152,84 @@ export default function PlayersPage() {
       </div>
 
       {/* Search & Filter */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search player name, game or added by..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
-          />
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search player, game, leader, region..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
+            />
+          </div>
+
+          {isAdmin && (
+            <>
+              <div className="relative lg:w-64">
+                <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+                <select
+                  value={filterLeader}
+                  onChange={(e) => setFilterLeader(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+                >
+                  <option value="all">All Team Leaders</option>
+                  {teamLeaders.map((l) => (
+                    <option key={l._id} value={l._id}>
+                      {l.name}
+                      {l.game?.name ? ` (${l.game.name})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="relative lg:w-56">
+                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+                <select
+                  value={filterGame}
+                  onChange={(e) => setFilterGame(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+                >
+                  <option value="all">All Games</option>
+                  {games.map((g) => (
+                    <option key={g._id} value={g._id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
         </div>
 
-        {isAdmin && (
-          <div className="relative sm:w-60">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
-            <select
-              value={filterGame}
-              onChange={(e) => setFilterGame(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+        {activeLeader && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0f3d8c] font-bold border border-blue-200">
+                Leader: {activeLeader.name}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                Registered Game: {activeLeader.game?.name || "N/A"}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 inline-flex items-center gap-1.5">
+                {loading ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Loading...</span>
+                  </>
+                ) : (
+                  `Total Members: ${players.length}`
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFilterLeader("all")}
+              className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
             >
-              <option value="all">All Games</option>
-              {games.map((g) => (
-                <option key={g._id} value={g._id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+              Clear Leader Filter
+            </button>
           </div>
         )}
       </div>
@@ -183,13 +264,13 @@ export default function PlayersPage() {
                   </td>
                 </tr>
               ) : (
-                players.map((player, idx) => (
+                paginatedPlayers.map((player, idx) => (
                   <tr
                     key={player._id}
                     className="hover:bg-slate-50/70 transition-colors"
                   >
                     <td className="py-3.5 px-4 font-bold text-slate-700">
-                      {idx + 1}
+                      {startIndex + idx + 1}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-sm text-slate-900">
                       {player.name}
@@ -262,6 +343,16 @@ export default function PlayersPage() {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="players"
+          />
+        )}
       </div>
 
       {/* View Modal */}

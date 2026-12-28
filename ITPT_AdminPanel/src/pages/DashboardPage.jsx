@@ -6,6 +6,7 @@ import {
   Trophy,
   Users,
   ChevronRight,
+  Loader2,
 } from 'lucide-react';
 import { fetchContacts } from '../api/contact.api';
 import { fetchTeamLeaders } from '../api/user.api';
@@ -116,9 +117,15 @@ export default function DashboardPage() {
                 {card.icon}
               </div>
             </div>
-            <p className="text-3xl font-serif font-black text-slate-900 mt-2">
-              {loading ? '—' : card.value}
-            </p>
+            <div className="mt-2 h-9 flex items-center">
+              {loading ? (
+                <Loader2 className="w-6 h-6 text-[#0f3d8c] animate-spin" />
+              ) : (
+                <p className="text-3xl font-serif font-black text-slate-900">
+                  {card.value}
+                </p>
+              )}
+            </div>
             <div className="flex items-center justify-between text-xs text-slate-500 mt-1">
               <span>{card.sub}</span>
               <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
@@ -146,7 +153,10 @@ export default function DashboardPage() {
 
           <div className="divide-y divide-slate-100">
             {loading ? (
-              <p className="p-6 text-center text-xs text-slate-400">Loading...</p>
+              <div className="p-6 flex items-center justify-center gap-2 text-xs text-slate-400">
+                <Loader2 className="w-4 h-4 animate-spin text-[#0f3d8c]" />
+                <span>Loading...</span>
+              </div>
             ) : leaders.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-400">No leaders yet.</p>
             ) : (
@@ -185,7 +195,10 @@ export default function DashboardPage() {
 
           <div className="divide-y divide-slate-100">
             {loading ? (
-              <p className="p-6 text-center text-xs text-slate-400">Loading...</p>
+              <div className="p-6 flex items-center justify-center gap-2 text-xs text-slate-400">
+                <Loader2 className="w-4 h-4 animate-spin text-[#0f3d8c]" />
+                <span>Loading...</span>
+              </div>
             ) : contacts.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-400">No enquiries yet.</p>
             ) : (

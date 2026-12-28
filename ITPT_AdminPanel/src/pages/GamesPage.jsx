@@ -8,6 +8,8 @@ import {
 } from '../api/game.api';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
 import useDebounce from '../hooks/useDebounce';
+import usePagination from '../hooks/usePagination';
+import TablePagination from '../components/common/TablePagination';
 
 export default function GamesPage() {
   const navigate = useNavigate();
@@ -18,6 +20,15 @@ export default function GamesPage() {
   const [error, setError] = useState('');
 
   const debouncedSearch = useDebounce(search, 400);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    startIndex,
+    paginatedItems: paginatedGames,
+    setPage,
+    setPageSize,
+  } = usePagination(games, [debouncedSearch, statusFilter]);
 
   useEffect(() => {
     const loadGames = async () => {
@@ -157,9 +168,9 @@ export default function GamesPage() {
                   </td>
                 </tr>
               ) : (
-                games.map((game, idx) => (
+                paginatedGames.map((game, idx) => (
                   <tr key={game._id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-slate-700">{idx + 1}</td>
+                    <td className="py-3.5 px-4 font-bold text-slate-700">{startIndex + idx + 1}</td>
                     <td className="py-3.5 px-4 font-bold text-sm text-slate-900">{game.name}</td>
                     <td className="py-3.5 px-4 text-center">
                       <button
@@ -207,6 +218,16 @@ export default function GamesPage() {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="games"
+          />
+        )}
       </div>
     </div>
   );

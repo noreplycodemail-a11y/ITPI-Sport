@@ -146,6 +146,16 @@ export const getAllPlayers = async (req, res) => {
           { teamLeader: null, addedBy: req.user._id },
         ],
       });
+    } else if (req.query.teamLeader && req.query.teamLeader !== "all") {
+      if (!mongoose.Types.ObjectId.isValid(req.query.teamLeader)) {
+        return res.status(400).json({ message: "Invalid Team Leader ID" });
+      }
+      conditions.push({
+        $or: [
+          { teamLeader: req.query.teamLeader },
+          { teamLeader: null, addedBy: req.query.teamLeader },
+        ],
+      });
     }
 
     if (req.query.game && req.query.game !== "all") {

@@ -8,6 +8,8 @@ import {
 } from '../api/region.api';
 import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
 import useDebounce from '../hooks/useDebounce';
+import usePagination from '../hooks/usePagination';
+import TablePagination from '../components/common/TablePagination';
 
 const formatDate = (region) => {
   const date = region.createdAt
@@ -34,6 +36,15 @@ export default function RegionsPage() {
   const [error, setError] = useState('');
 
   const debouncedSearch = useDebounce(search, 400);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    startIndex,
+    paginatedItems: paginatedRegions,
+    setPage,
+    setPageSize,
+  } = usePagination(regions, [debouncedSearch, statusFilter]);
 
   useEffect(() => {
     const loadRegions = async () => {
@@ -174,9 +185,9 @@ export default function RegionsPage() {
                   </td>
                 </tr>
               ) : (
-                regions.map((region, idx) => (
+                paginatedRegions.map((region, idx) => (
                   <tr key={region._id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-slate-700">{idx + 1}</td>
+                    <td className="py-3.5 px-4 font-bold text-slate-700">{startIndex + idx + 1}</td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm text-slate-900">{region.name}</span>
@@ -232,6 +243,16 @@ export default function RegionsPage() {
             </tbody>
           </table>
         </div>
+        {!loading && (
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel="regions"
+          />
+        )}
       </div>
     </div>
   );
