@@ -40,6 +40,19 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    registrationMailStatus: {
+      type: String,
+      enum: ["pending", "sent", "failed"],
+      default: "pending",
+    },
+    registrationMailSentAt: {
+      type: Date,
+      default: null,
+    },
+    registrationMailError: {
+      type: String,
+      default: "",
+    },
   },
   { timestamps: true }
 );

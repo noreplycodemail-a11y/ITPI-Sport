@@ -61,9 +61,15 @@ export const userRegistration = async (req, res) => {
           gameName: gameDoc?.name,
           regionName: regionDoc?.name,
         });
+        user.registrationMailStatus = "sent";
+        user.registrationMailSentAt = new Date();
+        user.registrationMailError = "";
       } catch (mailError) {
         console.error("Leader registration email failed:", mailError.message);
+        user.registrationMailStatus = "failed";
+        user.registrationMailError = mailError.message || "Failed to send email";
       }
+      await user.save();
     }
 
     const userData = user.toObject();

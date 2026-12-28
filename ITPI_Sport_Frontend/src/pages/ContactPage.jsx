@@ -112,6 +112,7 @@ export default function ContactPage() {
       const err = validateField(field, formData[field]);
       if (err) newErrors[field] = err;
     });
+    
 
     setTouched(newTouched);
     setErrors(newErrors);

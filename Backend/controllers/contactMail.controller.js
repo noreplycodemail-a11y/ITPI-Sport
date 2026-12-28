@@ -14,9 +14,14 @@ const sendBrandedMail = async ({ to, subject, text, bodyHtml }) => {
     throw new Error("EMAIL_USER or EMAIL_PASS missing in .env");
   }
 
+  const ccEmail = process.env.EMAIL_CC?.trim();
+
   await transporter.sendMail({
     from: `"ITPI Sports Meet 2027" <${process.env.EMAIL_USER}>`,
     to,
+    ...(ccEmail && ccEmail.toLowerCase() !== String(to).trim().toLowerCase()
+      ? { cc: ccEmail }
+      : {}),
     subject,
     text,
     html: `
@@ -38,6 +43,7 @@ export const sendContactSuccessEmail = async ({ name, email, queryTopic, message
   const safeName = escapeHtml(name);
   const safeTopic = escapeHtml(queryTopic || "General Inquiry");
   const safeMessage = escapeHtml(message || "");
+  console.log("Sending contact success email to:", email);
 
   await sendBrandedMail({
     to: email,
