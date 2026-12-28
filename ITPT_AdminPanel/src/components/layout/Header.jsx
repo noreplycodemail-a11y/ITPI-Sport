@@ -18,7 +18,7 @@ export default function Header({ onToggleSidebar }) {
       : 'AD');
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-8 bg-white border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+    <header className="sticky top-0 z-30 flex items-center justify-between h-14 sm:h-16 px-3 sm:px-4 md:px-8 bg-white border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
       {/* Left side: Hamburger & Title */}
       <div className="flex items-center gap-3">
         <button
@@ -30,7 +30,7 @@ export default function Header({ onToggleSidebar }) {
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#0f3d8c] text-white shadow-sm">
+          <span className="px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold bg-[#0f3d8c] text-white shadow-sm">
             Lucknow 2027
           </span>
           <span className="text-slate-300 text-xs hidden sm:inline">|</span>

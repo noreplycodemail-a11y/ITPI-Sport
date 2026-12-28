@@ -114,23 +114,23 @@ export default function PlayersPage() {
   };
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-4 sm:space-y-6 font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#0f3d8c]" />
+          <h1 className="font-serif text-lg sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6 text-[#0f3d8c]" />
             <span>{isAdmin ? "Manage Players" : "My Team Players"}</span>
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">
             {isAdmin
               ? "View and manage all tournament team members."
               : `Add and manage team members for ${myGame?.name || "your assigned game"}.`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit inline-flex items-center gap-1.5">
+        <div className="flex items-center justify-between sm:justify-end gap-2">
+          <div className="text-[11px] sm:text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 w-fit inline-flex items-center gap-1.5">
             {loading ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0f3d8c]" />
@@ -143,17 +143,17 @@ export default function PlayersPage() {
           <button
             type="button"
             onClick={() => navigate("/players/add")}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-[#0f3d8c] hover:bg-[#081A3A] text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider cursor-pointer transition"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>Add Player</span>
           </button>
         </div>
       </div>
 
       {/* Search & Filter */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <div className="flex flex-col lg:flex-row gap-3">
+      <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-sm space-y-2.5 sm:space-y-3">
+        <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
@@ -161,18 +161,18 @@ export default function PlayersPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search player, game, leader, region..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
+              className="w-full pl-9 sm:pl-10 pr-3.5 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
             />
           </div>
 
           {isAdmin && (
-            <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex gap-2 sm:gap-3">
               <div className="relative lg:w-64">
-                <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+                <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f3d8c] pointer-events-none" />
                 <select
                   value={filterLeader}
                   onChange={(e) => setFilterLeader(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+                  className="w-full pl-8 sm:pl-9 pr-3 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
                 >
                   <option value="all">All Team Leaders</option>
                   {teamLeaders.map((l) => (
@@ -185,11 +185,11 @@ export default function PlayersPage() {
               </div>
 
               <div className="relative lg:w-56">
-                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#0f3d8c] pointer-events-none" />
+                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f3d8c] pointer-events-none" />
                 <select
                   value={filterGame}
                   onChange={(e) => setFilterGame(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+                  className="w-full pl-8 sm:pl-9 pr-3 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
                 >
                   <option value="all">All Games</option>
                   {games.map((g) => (
@@ -199,7 +199,7 @@ export default function PlayersPage() {
                   ))}
                 </select>
               </div>
-            </>
+            </div>
           )}
         </div>
 
@@ -237,29 +237,29 @@ export default function PlayersPage() {
       {/* Players Table */}
       <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-[11px] sm:text-xs">
             <thead>
-              <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[11px]">
-                <th className="py-3.5 px-4 font-bold whitespace-nowrap">SR. NO.</th>
-                <th className="py-3.5 px-4 font-bold">PLAYER NAME</th>
-                <th className="py-3.5 px-4 font-bold">GAME</th>
-                {isAdmin && <th className="py-3.5 px-4 font-bold">TEAM LEADER</th>}
-                <th className="py-3.5 px-4 font-bold">ADDED BY</th>
-                <th className="py-3.5 px-4 font-bold">ADDED ON</th>
-                <th className="py-3.5 px-4 font-bold text-right">ACTIONS</th>
+              <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[10px] sm:text-[11px]">
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">SR. NO.</th>
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">PLAYER NAME</th>
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">GAME</th>
+                {isAdmin && <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">TEAM LEADER</th>}
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">ADDED BY</th>
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">ADDED ON</th>
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold text-right whitespace-nowrap">ACTIONS</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 6} className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan={isAdmin ? 7 : 6} className="py-10 text-center text-slate-400 text-xs sm:text-sm">
                     Loading players...
                   </td>
                 </tr>
               ) : players.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 6} className="py-12 text-center text-slate-400 text-sm">
+                  <td colSpan={isAdmin ? 7 : 6} className="py-10 text-center text-slate-400 text-xs sm:text-sm">
                     No players found.
                   </td>
                 </tr>
@@ -269,36 +269,36 @@ export default function PlayersPage() {
                     key={player._id}
                     className="hover:bg-slate-50/70 transition-colors"
                   >
-                    <td className="py-3.5 px-4 font-bold text-slate-700">
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-bold text-slate-700 whitespace-nowrap">
                       {startIndex + idx + 1}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-sm text-slate-900">
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-bold text-xs sm:text-sm text-slate-900 whitespace-nowrap">
                       {player.name}
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-slate-700">
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-semibold text-slate-700 whitespace-nowrap">
                       {player.game?.name || "N/A"}
                     </td>
                     {isAdmin && (
-                      <td className="py-3.5 px-4 text-slate-700">
+                      <td className="py-2 px-2 sm:py-3.5 sm:px-4 text-slate-700 whitespace-nowrap">
                         {player.teamLeader?.name || "N/A"}
                       </td>
                     )}
-                    <td className="py-3.5 px-4 text-slate-600">
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 text-slate-600 whitespace-nowrap">
                       {player.addedBy?.name || "N/A"}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-600">
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 text-slate-600 whitespace-nowrap">
                       {new Date(player.createdAt).toLocaleDateString("en-IN", {
                         day: "2-digit",
                         month: "short",
                         year: "numeric",
                       })}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1 sm:gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(player)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${
+                          className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${
                             player.isActive !== false
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
                               : "bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200"
@@ -311,7 +311,7 @@ export default function PlayersPage() {
                           type="button"
                           onClick={() => setSelectedPlayer(player)}
                           title="View Player"
-                          className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0f3d8c] cursor-pointer"
+                          className="p-1.5 sm:p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0f3d8c] cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
@@ -322,7 +322,7 @@ export default function PlayersPage() {
                             navigate(`/players/edit/${player._id}`, { state: { player } })
                           }
                           title="Edit Player"
-                          className="p-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer"
+                          className="p-1.5 sm:p-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
@@ -331,7 +331,7 @@ export default function PlayersPage() {
                           type="button"
                           onClick={() => handleDelete(player._id)}
                           title="Delete Player"
-                          className="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                          className="p-1.5 sm:p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

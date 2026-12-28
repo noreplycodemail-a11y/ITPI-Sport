@@ -90,56 +90,56 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-4 sm:space-y-6 font-sans">
       {/* Minimal Header Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#061530] via-[#0f3d8c] to-[#991b1b] p-6 sm:p-7 text-white shadow-lg">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+      <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#061530] via-[#0f3d8c] to-[#991b1b] p-4 sm:p-7 text-white shadow-lg">
+        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-amber-300 block">
           Organizing Secretariat • Lucknow 2027
         </span>
-        <h1 className="font-serif text-2xl sm:text-3xl font-black mt-1 tracking-tight">
+        <h1 className="font-serif text-lg sm:text-3xl font-black mt-1 tracking-tight leading-snug">
           2nd ITPI National Sports Meet 2027
         </h1>
       </div>
 
       {/* 4 Sidebar-Aligned Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {cards.map((card) => (
           <Link
             key={card.to}
             to={card.to}
-            className={`group p-5 rounded-2xl bg-white border border-slate-200/80 border-l-4 ${card.border} shadow-xs hover:shadow-md transition-all`}
+            className={`group p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 border-l-4 ${card.border} shadow-xs hover:shadow-md transition-all`}
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">
                 {card.label}
               </span>
-              <div className={`p-2 rounded-xl ${card.iconBg}`}>
+              <div className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl shrink-0 ${card.iconBg}`}>
                 {card.icon}
               </div>
             </div>
-            <div className="mt-2 h-9 flex items-center">
+            <div className="mt-1.5 sm:mt-2 h-8 sm:h-9 flex items-center">
               {loading ? (
-                <Loader2 className="w-6 h-6 text-[#0f3d8c] animate-spin" />
+                <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 text-[#0f3d8c] animate-spin" />
               ) : (
-                <p className="text-3xl font-serif font-black text-slate-900">
+                <p className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
                   {card.value}
                 </p>
               )}
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-500 mt-1">
-              <span>{card.sub}</span>
-              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+            <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">
+              <span className="truncate">{card.sub}</span>
+              <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
             </div>
           </Link>
         ))}
       </div>
 
       {/* Minimal 2-Column Recent Lists */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Recent Leaders */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="font-serif text-base font-bold text-slate-900">
+        <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden">
+          <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="font-serif text-sm sm:text-base font-bold text-slate-900">
               Recent Registered Leaders
             </h2>
             <Link
@@ -179,9 +179,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Recent Enquiries */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="font-serif text-base font-bold text-slate-900">
+        <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-sm overflow-hidden">
+          <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 className="font-serif text-sm sm:text-base font-bold text-slate-900">
               Recent Contact Enquiries
             </h2>
             <Link
