@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { ArrowLeft, Upload, RotateCcw, Send, X } from "lucide-react";
+import { ArrowLeft, Upload, RotateCcw, Send, X, Lock } from "lucide-react";
 import { fetchPlayers, createPlayer, updatePlayer } from "../api/player.api";
 import { fetchGames } from "../api/game.api";
 import { fetchRegions } from "../api/region.api";
@@ -70,21 +70,11 @@ export default function PlayerFormPage() {
         setGames(activeGames);
         setTeamLeaders(leaderList);
 
-        if (!isEdit) {
-          const firstLeader = leaderList[0];
+        if (!isEdit && !isAdmin) {
           setForm((prev) => ({
             ...prev,
-            teamLeader: isAdmin ? firstLeader?._id || "" : "",
-            region:
-              (isAdmin && (firstLeader?.region?._id || firstLeader?.region)) ||
-              prev.region ||
-              activeRegions[0]?._id ||
-              "",
-            game:
-              (isAdmin && (firstLeader?.game?._id || firstLeader?.game)) ||
-              prev.game ||
-              activeGames[0]?._id ||
-              "",
+            region: prev.region || activeRegions[0]?._id || "",
+            game: prev.game || activeGames[0]?._id || "",
           }));
         }
       } catch (err) {
@@ -156,8 +146,8 @@ export default function PlayerFormPage() {
     setForm((prev) => ({
       ...prev,
       teamLeader: leaderId,
-      region: selected?.region?._id || selected?.region || prev.region,
-      game: selected?.game?._id || selected?.game || prev.game,
+      region: leaderId ? selected?.region?._id || selected?.region || "" : "",
+      game: leaderId ? selected?.game?._id || selected?.game || "" : "",
     }));
     clearFieldError("teamLeader");
     clearFieldError("region");
@@ -192,26 +182,25 @@ export default function PlayerFormPage() {
   const handleReset = () => {
     setError("");
     setFieldErrors({});
-    const firstLeader = teamLeaders[0];
     setForm({
       ...initialForm,
-      teamLeader: isAdmin ? firstLeader?._id || "" : "",
-      region:
-        (isAdmin && (firstLeader?.region?._id || firstLeader?.region)) ||
-        (!isAdmin && myRegion?._id) ||
-        regions[0]?._id ||
-        "",
-      game:
-        (isAdmin && (firstLeader?.game?._id || firstLeader?.game)) ||
-        (!isAdmin && myGame?._id) ||
-        games[0]?._id ||
-        "",
+      teamLeader: "",
+      region: !isAdmin ? myRegion?._id || regions[0]?._id || "" : "",
+      game: !isAdmin ? myGame?._id || games[0]?._id || "" : "",
     });
     setPhotoFile(null);
     setPhotoPreview("");
     setSignFile(null);
     setSignPreview("");
   };
+
+  const selectedLeader = teamLeaders.find((l) => l._id === form.teamLeader);
+  const isChapterLocked =
+    (!isAdmin && Boolean(myRegion?._id)) ||
+    (isAdmin && Boolean(form.teamLeader && (selectedLeader?.region?._id || selectedLeader?.region || form.region)));
+  const isSportLocked =
+    (!isAdmin && Boolean(myGame?._id)) ||
+    (isAdmin && Boolean(form.teamLeader && (selectedLeader?.game?._id || selectedLeader?.game || form.game)));
 
   const validateForm = () => {
     const errors = {};
@@ -359,15 +348,16 @@ export default function PlayerFormPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Chapter *
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+                    <span>Chapter *</span>
+                    {isChapterLocked && <Lock className="w-3 h-3 text-slate-400" />}
                   </label>
                   <select
                     name="region"
                     value={form.region}
                     onChange={handleChange}
-                    disabled={!isAdmin && Boolean(myRegion?._id)}
-                    className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm text-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600 ${inputBorder("region")}`}
+                    disabled={isChapterLocked}
+                    className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm text-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${inputBorder("region")}`}
                   >
                     <option value="">Select Chapter</option>
                     {regions.map((r) => (
@@ -384,15 +374,16 @@ export default function PlayerFormPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Sport *
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
+                    <span>Sport *</span>
+                    {isSportLocked && <Lock className="w-3 h-3 text-slate-400" />}
                   </label>
                   <select
                     name="game"
                     value={form.game}
                     onChange={handleChange}
-                    disabled={!isAdmin && Boolean(myGame?._id)}
-                    className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm text-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600 ${inputBorder("game")}`}
+                    disabled={isSportLocked}
+                    className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm text-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed ${inputBorder("game")}`}
                   >
                     <option value="">Select Sport</option>
                     {games.map((g) => (

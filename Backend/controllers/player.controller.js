@@ -61,8 +61,8 @@ export const createPlayer = async (req, res) => {
       if (!leaderUser) {
         return res.status(404).json({ message: "Team Leader not found" });
       }
-      regionId = regionId || leaderUser.region;
-      gameId = gameId || leaderUser.game;
+      regionId = leaderUser.region || regionId;
+      gameId = leaderUser.game || gameId;
     }
 
     if (!regionId || !mongoose.Types.ObjectId.isValid(regionId)) {
@@ -222,26 +222,32 @@ export const updatePlayer = async (req, res) => {
     }
 
     if (req.user.role === "Admin") {
+      let leaderUser = null;
       if (teamLeader !== undefined && teamLeader !== "") {
-        if (
-          !mongoose.Types.ObjectId.isValid(teamLeader) ||
-          !(await User.findOne({ _id: teamLeader, role: "Teamleader" }))
-        ) {
+        if (!mongoose.Types.ObjectId.isValid(teamLeader)) {
+          return res.status(400).json({ message: "Invalid Team Leader ID" });
+        }
+        leaderUser = await User.findOne({ _id: teamLeader, role: "Teamleader" });
+        if (!leaderUser) {
           return res.status(400).json({ message: "Invalid Team Leader ID" });
         }
         player.teamLeader = teamLeader;
       }
-      if (game !== undefined) {
-        if (!mongoose.Types.ObjectId.isValid(game) || !(await Game.findById(game))) {
+
+      const resolvedGame = leaderUser?.game || game;
+      if (resolvedGame !== undefined) {
+        if (!mongoose.Types.ObjectId.isValid(resolvedGame) || !(await Game.findById(resolvedGame))) {
           return res.status(400).json({ message: "Invalid game ID" });
         }
-        player.game = game;
+        player.game = resolvedGame;
       }
-      if (region !== undefined && region !== "") {
-        if (!mongoose.Types.ObjectId.isValid(region) || !(await Region.findById(region))) {
+
+      const resolvedRegion = leaderUser?.region || region;
+      if (resolvedRegion !== undefined && resolvedRegion !== "") {
+        if (!mongoose.Types.ObjectId.isValid(resolvedRegion) || !(await Region.findById(resolvedRegion))) {
           return res.status(400).json({ message: "Invalid region ID" });
         }
-        player.region = region;
+        player.region = resolvedRegion;
       }
     }
 
