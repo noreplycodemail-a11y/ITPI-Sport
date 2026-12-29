@@ -3,8 +3,8 @@ import {
   MessageSquare, Search, Download, Trash2, Eye,
   Phone, Mail, Filter, ChevronDown, X, Loader2
 } from 'lucide-react';
-import { confirmAction, showSuccess, showError } from '../utils/sweetAlert';
-import { fetchContacts, removeContact } from '../api/contact.api';
+import { confirmAsyncAction, showSuccess, showError } from '../utils/sweetAlert';
+import { fetchContacts, fetchContactsPaginated, removeContact } from '../api/contact.api';
 import useDebounce from '../hooks/useDebounce';
 import usePagination from '../hooks/usePagination';
 import TablePagination from '../components/common/TablePagination';
@@ -40,6 +40,7 @@ const normalizeTopic = (topic) => {
 
 export default function ContactEnquiriesPage() {
   const [enquiries, setEnquiries] = useState([]);
+  const [phoneContacts, setPhoneContacts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedTopic, setSelectedTopic] = useState('All Categories');
@@ -52,21 +53,26 @@ export default function ContactEnquiriesPage() {
     pageSize,
     totalItems,
     startIndex,
-    paginatedItems: paginatedEnquiries,
+    refreshKey,
     setPage,
     setPageSize,
-  } = usePagination(enquiries, [selectedTopic, debouncedSearch]);
+    setTotalItems,
+    resetPage,
+    refreshAfterDelete,
+  } = usePagination();
 
   useEffect(() => {
     const loadContacts = async () => {
       try {
         setLoading(true);
-        const params = {};
+        const params = { page, limit: pageSize };
         if (selectedTopic !== 'All Categories') params.topic = selectedTopic;
         if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
 
-        const list = await fetchContacts(params);
-        setEnquiries(list);
+        const res = await fetchContactsPaginated(params);
+        setEnquiries(res.items);
+        setTotalItems(res.totalCount);
+        setPhoneContacts(res.phoneCount);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load enquiries');
       } finally {
@@ -74,51 +80,54 @@ export default function ContactEnquiriesPage() {
       }
     };
     loadContacts();
-  }, [selectedTopic, debouncedSearch]);
+  }, [selectedTopic, debouncedSearch, page, pageSize, refreshKey]);
 
   const deleteEnquiry = async (id) => {
-    const confirmed = await confirmAction({
+    const { confirmed } = await confirmAsyncAction({
       title: 'Delete Enquiry?',
       text: 'This contact enquiry will be removed.',
+      onConfirm: () => removeContact(id),
     });
     if (!confirmed) return false;
 
-    try {
-      await removeContact(id);
-      setEnquiries((prev) => prev.filter((e) => e._id !== id));
-      showSuccess('Deleted!', 'Enquiry removed.');
-      return true;
-    } catch (err) {
-      showError('Error', err.response?.data?.message || 'Failed to delete enquiry');
-      return false;
-    }
+    refreshAfterDelete(enquiries.length);
+    showSuccess('Deleted!', 'Enquiry removed.');
+    return true;
   };
 
-  const totalInquiries = enquiries.length;
-  const phoneContacts = enquiries.filter((e) => e.number).length;
+  const totalInquiries = totalItems;
 
-  // CSV export
-  const handleExportCSV = () => {
-    const headers = [
-      'Sr. No.', 'Full Name', 'Email Address', 'WhatsApp / Mobile No.',
-      'Subject / Inquiry Category', 'Your Message', 'Submission Date'
-    ];
-    const rows = enquiries.map((e, idx) => [
-      idx + 1,
-      `"${e.name}"`,
-      e.email,
-      e.number || 'N/A',
-      `"${normalizeTopic(e.queryTopic)}"`,
-      `"${(e.message || '').replace(/"/g, '""')}"`,
-      formatDate(e.createdAt),
-    ]);
-    const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const link = document.createElement('a');
-    link.href = encodeURI(csv);
-    link.download = `ITPI_Contact_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  // CSV export (fetches all matching records without page limit)
+  const handleExportCSV = async () => {
+    try {
+      const params = {};
+      if (selectedTopic !== 'All Categories') params.topic = selectedTopic;
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+
+      const allEnquiries = await fetchContacts(params);
+      const headers = [
+        'Sr. No.', 'Full Name', 'Email Address', 'WhatsApp / Mobile No.',
+        'Subject / Inquiry Category', 'Your Message', 'Submission Date'
+      ];
+      const rows = allEnquiries.map((e, idx) => [
+        idx + 1,
+        `"${e.name}"`,
+        e.email,
+        e.number || 'N/A',
+        `"${normalizeTopic(e.queryTopic)}"`,
+        `"${(e.message || '').replace(/"/g, '""')}"`,
+        formatDate(e.createdAt),
+      ]);
+      const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const link = document.createElement('a');
+      link.href = encodeURI(csv);
+      link.download = `ITPI_Contact_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      showError('Error', err.response?.data?.message || 'Failed to export CSV');
+    }
   };
 
   return (
@@ -144,30 +153,6 @@ export default function ContactEnquiriesPage() {
         </button>
       </div>
 
-      {/* KPI Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
-        <StatCard
-          label="TOTAL INQUIRIES"
-          value={totalInquiries}
-          loading={loading}
-          color="blue"
-          icon={<MessageSquare className="w-5 h-5" />}
-        />
-        
-        <StatCard
-          label="PHONE CONTACTS"
-          value={phoneContacts}
-          loading={loading}
-          color="emerald"
-          icon={<Phone className="w-5 h-5" />}
-        />
-        <StatCard
-          label="INQUIRY SUBJECTS"
-          value="6"
-          color="indigo"
-          icon={<Filter className="w-5 h-5" />}
-        />
-      </div>
 
       {/* Filter Bar */}
       <div className="bg-white border border-slate-200/80 rounded-lg p-3.5 shadow-sm space-y-3">
@@ -182,7 +167,7 @@ export default function ContactEnquiriesPage() {
                   <span>Loading tickets...</span>
                 </>
               ) : (
-                `Showing ${enquiries.length} tickets`
+                `Showing ${totalItems} tickets`
               )}
             </span>
           </div>
@@ -195,7 +180,10 @@ export default function ContactEnquiriesPage() {
               </div>
               <select
                 value={selectedTopic}
-                onChange={(e) => setSelectedTopic(e.target.value)}
+                onChange={(e) => {
+                  setSelectedTopic(e.target.value);
+                  resetPage();
+                }}
                 className="w-full pl-24 pr-8 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:border-[#0f3d8c] transition cursor-pointer appearance-none truncate shadow-2xs"
               >
                 {FRONTEND_TOPICS.map((topic) => (
@@ -212,7 +200,10 @@ export default function ContactEnquiriesPage() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  resetPage();
+                }}
                 placeholder="Search ticket, name, email..."
                 className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0f3d8c]"
               />
@@ -226,13 +217,16 @@ export default function ContactEnquiriesPage() {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#0f3d8c] font-bold text-xs">
               <span>{selectedTopic}</span>
               <button
-                onClick={() => setSelectedTopic('All Categories')}
+                onClick={() => {
+                  setSelectedTopic('All Categories');
+                  resetPage();
+                }}
                 className="hover:bg-blue-200/60 rounded-full p-0.5 cursor-pointer transition-colors"
               >
                 <X className="w-3 h-3 text-[#0f3d8c]" />
               </button>
             </span>
-            <span className="text-slate-400 text-[11px]">({enquiries.length} matching)</span>
+            <span className="text-slate-400 text-[11px]">({totalItems} matching)</span>
           </div>
         )}
       </div>
@@ -250,11 +244,11 @@ export default function ContactEnquiriesPage() {
             <thead>
               <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[10px] sm:text-[11px]">
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">SR. NO.</th>
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">ACTIONS</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">DATE</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">APPLICANT PARTICULARS</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">INQUIRY TOPIC</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">MESSAGE PREVIEW</th>
-                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold text-right whitespace-nowrap">ACTIONS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -271,10 +265,20 @@ export default function ContactEnquiriesPage() {
                   </td>
                 </tr>
               ) : (
-                paginatedEnquiries.map((item, idx) => (
+                enquiries.map((item, idx) => (
                   <tr key={item._id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-bold text-slate-700 whitespace-nowrap">
                       {startIndex + idx + 1}
+                    </td>
+
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 whitespace-nowrap">
+                      <button
+                        onClick={() => setSelectedEnquiry(item)}
+                        className="inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0f3d8c]" />
+                        <span>View</span>
+                      </button>
                     </td>
 
                     <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-medium text-slate-600 whitespace-nowrap">
@@ -304,16 +308,6 @@ export default function ContactEnquiriesPage() {
                       <p className="text-slate-600 truncate text-[11px] sm:text-xs">
                         {item.message || <span className="italic text-slate-400">No message provided</span>}
                       </p>
-                    </td>
-
-                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 text-right whitespace-nowrap">
-                      <button
-                        onClick={() => setSelectedEnquiry(item)}
-                        className="inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0f3d8c]" />
-                        <span>View</span>
-                      </button>
                     </td>
                   </tr>
                 ))

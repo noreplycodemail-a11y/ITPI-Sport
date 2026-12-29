@@ -5,6 +5,16 @@ export const fetchGames = async (params = {}) => {
   return data.games || [];
 };
 
+export const fetchGamesPaginated = async (params = {}) => {
+  const { data } = await api.get('/api/games/get', { params });
+  return {
+    items: data.games || [],
+    totalCount: data.totalCount ?? (data.games?.length || 0),
+    page: data.page || 1,
+    totalPages: data.totalPages || 1,
+  };
+};
+
 export const createGame = async (payload) => {
   const { data } = await api.post('/api/games/create', payload);
   return data.game;

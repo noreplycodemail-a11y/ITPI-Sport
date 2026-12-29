@@ -5,6 +5,7 @@ import User from "../models/user.model.js";
 import Region from "../models/region.model.js";
 import Game from "../models/game.model.js";
 import { sendLeaderRegistrationEmail, sendLeaderVerifiedEmail } from "./contactMail.controller.js";
+import { runPaginatedQuery } from "../utils/paginate.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -168,10 +169,12 @@ export const getTeamLeaders = async (req, res) => {
       ];
     }
 
-    const rawLeaders = await User.find(filter)
-      .populate("game", "name")
-      .sort({ createdAt: -1 })
-      .lean();
+    const { items: rawLeaders, meta } = await runPaginatedQuery(
+      User,
+      filter,
+      (q) => q.populate("game", "name").sort({ createdAt: -1 }).lean(),
+      req.query
+    );
 
     const regionIds = [
       ...new Set(
@@ -197,6 +200,7 @@ export const getTeamLeaders = async (req, res) => {
 
     res.status(200).json({
       count: leaders.length,
+      ...meta,
       leaders,
     });
   } catch (error) {

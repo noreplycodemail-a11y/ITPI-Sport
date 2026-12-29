@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { Eye, CalendarCheck, Filter, Loader2 } from "lucide-react";
-import { confirmAction, showSuccess, showInfo } from "../utils/sweetAlert";
-import { fetchTeamLeaders, verifyUser } from "../api/user.api";
+import { confirmAsyncAction, showSuccess } from "../utils/sweetAlert";
+import { fetchTeamLeadersPaginated, verifyUser } from "../api/user.api";
 import { fetchGames } from "../api/game.api";
 import useDebounce from "../hooks/useDebounce";
 import usePagination from "../hooks/usePagination";
 import TablePagination from "../components/common/TablePagination";
+import { useBusyLock } from "../context/BusyContext";
 
 export default function RegisteredLeaders() {
   const [leaders, setLeaders] = useState([]);
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [verifyingId, setVerifyingId] = useState(null);
+  useBusyLock(Boolean(verifyingId));
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filterGame, setFilterGame] = useState("all");
@@ -23,10 +25,11 @@ export default function RegisteredLeaders() {
     pageSize,
     totalItems,
     startIndex,
-    paginatedItems: paginatedLeaders,
     setPage,
     setPageSize,
-  } = usePagination(leaders, [debouncedSearch, filterGame]);
+    setTotalItems,
+    resetPage,
+  } = usePagination();
 
   useEffect(() => {
     const loadGames = async () => {
@@ -44,12 +47,13 @@ export default function RegisteredLeaders() {
     const loadLeaders = async () => {
       try {
         setLoading(true);
-        const params = {};
+        const params = { page, limit: pageSize };
         if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
         if (filterGame !== "all") params.game = filterGame;
 
-        const list = await fetchTeamLeaders(params);
-        setLeaders(list);
+        const res = await fetchTeamLeadersPaginated(params);
+        setLeaders(res.items);
+        setTotalItems(res.totalCount);
       } catch (err) {
         setError(err.response?.data?.message || "Failed to load team leaders");
       } finally {
@@ -57,41 +61,35 @@ export default function RegisteredLeaders() {
       }
     };
     loadLeaders();
-  }, [debouncedSearch, filterGame]);
+  }, [debouncedSearch, filterGame, page, pageSize]);
 
   const handleVerify = async (leader) => {
     if (verifyingId) return;
 
-    const confirmed = await confirmAction({
+    const { confirmed, data } = await confirmAsyncAction({
       title: leader.isVerified ? "Unverify Leader?" : "Verify Leader?",
       text: leader.isVerified
         ? `Are you sure you want to unverify ${leader.name}?`
         : `Are you sure you want to verify ${leader.name}?`,
+      confirmColor: leader.isVerified ? "#dc2626" : "#0f3d8c",
+      onConfirm: async () => {
+        setVerifyingId(leader._id);
+        try {
+          return await verifyUser(leader._id);
+        } finally {
+          setVerifyingId(null);
+        }
+      },
     });
 
-    if (!confirmed) return;
+    if (!confirmed || !data) return;
 
-    try {
-      setVerifyingId(leader._id);
-      const data = await verifyUser(leader._id);
-
-      setLeaders((prev) =>
-        prev.map((l) =>
-          l._id === leader._id
-            ? { ...l, isVerified: data.isVerified }
-            : l
-        )
-      );
-
-      showSuccess("Success!", data.message);
-    } catch (error) {
-      showInfo(
-        "Error",
-        error.response?.data?.message || "Failed to update verification status"
-      );
-    } finally {
-      setVerifyingId(null);
-    }
+    setLeaders((prev) =>
+      prev.map((l) =>
+        l._id === leader._id ? { ...l, isVerified: data.isVerified } : l
+      )
+    );
+    showSuccess("Success!", data.message);
   };
 
   const getRegionName = (region) =>
@@ -112,7 +110,7 @@ export default function RegisteredLeaders() {
                 <span>Loading team leaders...</span>
               </>
             ) : (
-              `Total ${leaders.length} team leader${leaders.length !== 1 ? "s" : ""}`
+              `Total ${totalItems} team leader${totalItems !== 1 ? "s" : ""}`
             )}
           </p>
         </div>
@@ -122,7 +120,10 @@ export default function RegisteredLeaders() {
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f3d8c] pointer-events-none" />
             <select
               value={filterGame}
-              onChange={(e) => setFilterGame(e.target.value)}
+              onChange={(e) => {
+                setFilterGame(e.target.value);
+                resetPage();
+              }}
               className="w-full pl-8 sm:pl-9 pr-3 py-2 sm:py-2.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#0F3D8C] focus:outline-none cursor-pointer"
             >
               <option value="all">All Games</option>
@@ -137,7 +138,10 @@ export default function RegisteredLeaders() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              resetPage();
+            }}
             placeholder="Search name, email, tournament..."
             className="w-full sm:w-64 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm focus:border-[#0F3D8C] focus:outline-none"
           />
@@ -166,35 +170,22 @@ export default function RegisteredLeaders() {
               <thead className="bg-[#0c2251] border-b border-blue-950">
                 <tr className="text-left text-[10px] sm:text-[11px] uppercase tracking-wider text-white">
                   <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Sr. No.</th>
+                  <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Action</th>
                   <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Name</th>
                   <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Email</th>
                   <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Tournament</th>
                   <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Region</th>
                   <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold whitespace-nowrap">Registered</th>
-                  <th className="px-2 py-2 sm:px-3 sm:py-3 font-bold text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {paginatedLeaders.map((l, idx) => (
+                {leaders.map((l, idx) => (
                   <tr key={l._id} className="hover:bg-slate-50/60 transition">
                     <td className="px-2 py-2 sm:px-3 sm:py-2.5 font-semibold text-slate-500 whitespace-nowrap">
                       {startIndex + idx + 1}
                     </td>
-                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 font-bold text-slate-900 whitespace-nowrap">
-                      {l.name}
-                    </td>
-                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-600 whitespace-nowrap">{l.email}</td>
-                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-700 whitespace-nowrap">{l.game?.name || "N/A"}</td>
-                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-700 whitespace-nowrap">{getRegionName(l.region)}</td>
-                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-500 text-[10px] sm:text-[11px] whitespace-nowrap">
-                      {new Date(l.createdAt).toLocaleDateString("en-IN", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </td>
-                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1 sm:gap-1.5">
+                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 whitespace-nowrap">
+                      <div className="flex items-center gap-1 sm:gap-1.5">
                         {/* View — Eye */}
                         <button
                           onClick={() => setSelectedLeader(l)}
@@ -224,6 +215,19 @@ export default function RegisteredLeaders() {
                           )}
                         </button>
                       </div>
+                    </td>
+                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 font-bold text-slate-900 whitespace-nowrap">
+                      {l.name}
+                    </td>
+                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-600 whitespace-nowrap">{l.email}</td>
+                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-700 whitespace-nowrap">{l.game?.name || "N/A"}</td>
+                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-700 whitespace-nowrap">{getRegionName(l.region)}</td>
+                    <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-slate-500 text-[10px] sm:text-[11px] whitespace-nowrap">
+                      {new Date(l.createdAt).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </td>
                   </tr>
                 ))}

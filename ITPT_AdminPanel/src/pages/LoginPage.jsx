@@ -4,7 +4,6 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
 import logoImg from '../assets/images/logo.png';
 import { login } from '../api/auth';
 import { showSuccess } from '../utils/sweetAlert';
-import FormLoader from '../components/common/FormLoader';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -93,7 +92,6 @@ export default function LoginPage() {
         <div className="absolute bottom-10 left-10 w-64 h-64 bg-red-400/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 shadow-[0_20px_60px_-15px_rgba(15,61,140,0.14)] border border-slate-200/80 relative z-10">
-          <FormLoader show={loading} text="Signing In..." />
           <div className="flex flex-col items-center text-center mb-6">
             <div className="relative mb-3">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#0f3d8c] to-[#dc2626] p-0.5 shadow-lg shadow-blue-950/15">

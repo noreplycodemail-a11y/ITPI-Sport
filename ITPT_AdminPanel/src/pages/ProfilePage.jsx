@@ -16,6 +16,7 @@ import {
 import { getUser, changePassword } from '../api/auth';
 import { showSuccess } from '../utils/sweetAlert';
 import FormLoader from '../components/common/FormLoader';
+import { useBusyLock } from '../context/BusyContext';
 
 export default function ProfilePage() {
   const user = getUser();
@@ -43,6 +44,7 @@ export default function ProfilePage() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  useBusyLock(saving);
 
   const toggleField = (field) => {
     setVisibleFields((prev) => ({ ...prev, [field]: !prev[field] }));

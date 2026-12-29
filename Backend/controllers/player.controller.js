@@ -7,6 +7,7 @@ import Game from "../models/game.model.js";
 import Region from "../models/region.model.js";
 import User from "../models/user.model.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../config/cloudinary.js";
+import { runPaginatedQuery } from "../utils/paginate.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -192,10 +193,13 @@ export const getAllPlayers = async (req, res) => {
       filter.$and = conditions;
     }
 
-    const players = await Player.find(filter)
-      .populate(playerPopulate)
-      .sort({ createdAt: -1 });
-    res.status(200).json({ count: players.length, players });
+    const { items: players, meta } = await runPaginatedQuery(
+      Player,
+      filter,
+      (q) => q.populate(playerPopulate).sort({ createdAt: -1 }),
+      req.query
+    );
+    res.status(200).json({ count: players.length, ...meta, players });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });
   }

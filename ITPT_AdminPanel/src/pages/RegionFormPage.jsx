@@ -4,6 +4,7 @@ import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { fetchRegions, createRegion, updateRegion } from '../api/region.api';
 import { showSuccess, showError } from '../utils/sweetAlert';
 import FormLoader from '../components/common/FormLoader';
+import { useBusyLock } from '../context/BusyContext';
 
 export default function RegionFormPage() {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function RegionFormPage() {
   const [loading, setLoading] = useState(isEdit && !location.state?.region);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  useBusyLock(saving);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -124,9 +126,10 @@ export default function RegionFormPage() {
         <button
           type="button"
           onClick={() => navigate('/regions')}
+          disabled={saving}
           title="Back to Regions"
           aria-label="Back to Regions"
-          className="mt-0.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[#0f3d8c] cursor-pointer transition shrink-0"
+          className="mt-0.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-[#0f3d8c] cursor-pointer transition shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>

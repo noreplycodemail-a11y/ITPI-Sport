@@ -9,6 +9,7 @@ import { getUser } from "../api/auth";
 import { API_BASE_URL } from "../api/axios";
 import { showSuccess, showError } from "../utils/sweetAlert";
 import FormLoader from "../components/common/FormLoader";
+import { useBusyLock } from "../context/BusyContext";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
@@ -56,6 +57,7 @@ export default function PlayerFormPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  useBusyLock(saving);
 
   useEffect(() => {
     const loadDropdowns = async () => {
@@ -282,9 +284,10 @@ export default function PlayerFormPage() {
         <button
           type="button"
           onClick={() => navigate("/players")}
+          disabled={saving}
           title="Back to Players"
           aria-label="Back to Players"
-          className="mt-0.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[#0f3d8c] cursor-pointer transition shrink-0"
+          className="mt-0.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-[#0f3d8c] cursor-pointer transition shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>

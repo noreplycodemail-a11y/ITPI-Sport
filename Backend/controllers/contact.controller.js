@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Contact from "../models/contact.model.js";
 import { sendContactSuccessEmail } from "./contactMail.controller.js";
+import { runPaginatedQuery } from "../utils/paginate.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -63,8 +64,20 @@ export const getAllContacts = async (req, res) => {
       ];
     }
 
-    const contacts = await Contact.find(filter).sort({ createdAt: -1 });
-    res.status(200).json({ count: contacts.length, contacts });
+    const [{ items: contacts, meta }, phoneCount] = await Promise.all([
+      runPaginatedQuery(
+        Contact,
+        filter,
+        (q) => q.sort({ createdAt: -1 }),
+        req.query
+      ),
+      Contact.countDocuments({
+        ...filter,
+        number: { $exists: true, $nin: ["", null] },
+      }),
+    ]);
+
+    res.status(200).json({ count: contacts.length, ...meta, phoneCount, contacts });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });
   }

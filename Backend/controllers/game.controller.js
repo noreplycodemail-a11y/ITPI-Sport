@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Game from "../models/game.model.js";
+import { runPaginatedQuery } from "../utils/paginate.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -48,12 +49,14 @@ export const getAllGames = async (req, res) => {
       filter.name = new RegExp(escapeRegex(search), "i");
     }
 
-    const games = await Game.find(filter)
-      .populate("addedby", "name email role")
-      
-      
+    const { items: games, meta } = await runPaginatedQuery(
+      Game,
+      filter,
+      (q) => q.populate("addedby", "name email role").sort({ createdAt: 1 }),
+      req.query
+    );
 
-    res.status(200).json({ count: games.length, games });
+    res.status(200).json({ count: games.length, ...meta, games });
   } catch (error) {
     console.error("Get games error:", error);
     res.status(500).json({ message: "Internal Server Error" });

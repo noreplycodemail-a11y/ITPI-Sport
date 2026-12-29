@@ -1,34 +1,36 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 
-export default function usePagination(items = [], resetDeps = [], initialPageSize = 10) {
+export default function usePagination(initialPageSize = 10) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
+  const [totalItems, setTotalItems] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
-    setPage(1);
-  }, resetDeps);
-
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const startIndex = (currentPage - 1) * pageSize;
-
-  const paginatedItems = useMemo(
-    () => items.slice(startIndex, startIndex + pageSize),
-    [items, startIndex, pageSize]
-  );
+  const resetPage = () => setPage(1);
 
   const handlePageSizeChange = (size) => {
     setPageSize(size);
     setPage(1);
   };
 
+  const refreshAfterDelete = (currentPageCount) => {
+    if (currentPageCount <= 1 && page > 1) {
+      setPage((p) => p - 1);
+    } else {
+      setRefreshKey((k) => k + 1);
+    }
+  };
+
   return {
-    page: currentPage,
+    page,
     pageSize,
-    totalItems: items.length,
-    startIndex,
-    paginatedItems,
+    totalItems,
+    startIndex: (page - 1) * pageSize,
+    refreshKey,
     setPage,
     setPageSize: handlePageSizeChange,
+    setTotalItems,
+    resetPage,
+    refreshAfterDelete,
   };
 }

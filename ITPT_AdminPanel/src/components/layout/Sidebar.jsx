@@ -7,6 +7,7 @@ import {
 import logoImg from '../../assets/images/logo.png';
 import { logout, getUser } from '../../api/auth';
 import { confirmAction } from '../../utils/sweetAlert';
+import { useBusy } from '../../context/BusyContext';
 // import { logout, getUser } from '../api/auth';
 
 // Local current user (replace with real auth when wired up)
@@ -18,12 +19,14 @@ import { confirmAction } from '../../utils/sweetAlert';
 
 export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapsed }) {
   const navigate = useNavigate();
+  const { isBusy } = useBusy();
   const CURRENT_USER = getUser()
   if(!CURRENT_USER) {
     navigate('/login', { replace: true });
   }
 
   const handleLogout = async () => {
+    if (isBusy) return;
     const confirmed = await confirmAction({
       title: 'Sign Out?',
       text: 'Are you sure you want to end your admin session?',
@@ -153,12 +156,21 @@ export default function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
-                onClick={() => onClose && onClose()}
+                onClick={(e) => {
+                  if (isBusy) {
+                    e.preventDefault();
+                    return;
+                  }
+                  onClose && onClose();
+                }}
                 title={isCollapsed ? item.label : undefined}
+                aria-disabled={isBusy}
                 className={({ isActive }) =>
                   `flex items-center ${
                     isCollapsed ? 'lg:justify-center lg:px-0' : 'justify-between'
                   } gap-2 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 group ${
+                    isBusy ? 'pointer-events-none opacity-60' : ''
+                  } ${
                     isActive
                       ? 'bg-gradient-to-r from-[#0f3d8c] to-[#1d4ed8] text-white font-bold shadow-lg shadow-blue-900/40 border-l-4 border-amber-400'
                       : 'text-slate-300 hover:text-white hover:bg-white/10'

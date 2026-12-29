@@ -4,6 +4,7 @@ import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { fetchGames, createGame, updateGame } from '../api/game.api';
 import { showSuccess, showError } from '../utils/sweetAlert';
 import FormLoader from '../components/common/FormLoader';
+import { useBusyLock } from '../context/BusyContext';
 
 export default function GameFormPage() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export default function GameFormPage() {
   const [loading, setLoading] = useState(isEdit && !location.state?.game);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  useBusyLock(saving);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -85,9 +87,10 @@ export default function GameFormPage() {
         <button
           type="button"
           onClick={() => navigate('/games')}
+          disabled={saving}
           title="Back to Games"
           aria-label="Back to Games"
-          className="mt-0.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-[#0f3d8c] cursor-pointer transition shrink-0"
+          className="mt-0.5 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-[#0f3d8c] cursor-pointer transition shrink-0"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>

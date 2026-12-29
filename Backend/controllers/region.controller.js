@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Region from "../models/region.model.js";
+import { runPaginatedQuery } from "../utils/paginate.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -71,11 +72,14 @@ export const getAllRegions = async (req, res) => {
       filter.$or = [{ name: regex }, { code: regex }, { regionId: regex }];
     }
 
-    const regions = await Region.find(filter)
-      .populate("addedBy", "name email role")
-      .sort({ isHost: -1, createdAt: 1 });
+    const { items: regions, meta } = await runPaginatedQuery(
+      Region,
+      filter,
+      (q) => q.populate("addedBy", "name email role").sort({ isHost: -1, createdAt: 1 }),
+      req.query
+    );
 
-    res.status(200).json({ count: regions.length, regions });
+    res.status(200).json({ count: regions.length, ...meta, regions });
   } catch (error) {
     res.status(500).json({ message: "Internal Server Error" });
   }

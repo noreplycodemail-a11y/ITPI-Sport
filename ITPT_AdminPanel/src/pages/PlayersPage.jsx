@@ -1,8 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, Plus, Eye, Pencil, Trash2, Search, Filter, UserCheck, Loader2 } from "lucide-react";
-import { confirmAction, showSuccess, showError } from "../utils/sweetAlert";
-import { fetchPlayers, updatePlayer, deletePlayer } from "../api/player.api";
+import {
+  Users,
+  Plus,
+  Eye,
+  Pencil,
+  Search,
+  Filter,
+  UserCheck,
+  Loader2,
+  ChevronDown,
+  Check,
+} from "lucide-react";
+import { showSuccess, showError } from "../utils/sweetAlert";
+import { fetchPlayersPaginated, updatePlayer } from "../api/player.api";
 import { fetchGames } from "../api/game.api";
 import { fetchTeamLeaders } from "../api/user.api";
 import { getUser } from "../api/auth";
@@ -10,6 +21,8 @@ import { API_BASE_URL } from "../api/axios";
 import useDebounce from "../hooks/useDebounce";
 import usePagination from "../hooks/usePagination";
 import TablePagination from "../components/common/TablePagination";
+import StatusToggle from "../components/common/StatusToggle";
+import { useBusyLock } from "../context/BusyContext";
 
 const toImageUrl = (path) => {
   if (!path) return "";
@@ -28,8 +41,30 @@ export default function PlayersPage() {
   const [search, setSearch] = useState("");
   const [filterGame, setFilterGame] = useState("all");
   const [filterLeader, setFilterLeader] = useState("all");
+  const [leaderDropdownOpen, setLeaderDropdownOpen] = useState(false);
+  const [leaderSearch, setLeaderSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [togglingId, setTogglingId] = useState(null);
+  useBusyLock(Boolean(togglingId));
   const [selectedPlayer, setSelectedPlayer] = useState(null);
+  const leaderDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (leaderDropdownRef.current && !leaderDropdownRef.current.contains(e.target)) {
+        setLeaderDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setLeaderDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
 
   const debouncedSearch = useDebounce(search, 400);
   const {
@@ -37,10 +72,11 @@ export default function PlayersPage() {
     pageSize,
     totalItems,
     startIndex,
-    paginatedItems: paginatedPlayers,
     setPage,
     setPageSize,
-  } = usePagination(players, [debouncedSearch, filterGame, filterLeader]);
+    setTotalItems,
+    resetPage,
+  } = usePagination();
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -63,13 +99,14 @@ export default function PlayersPage() {
     const loadPlayers = async () => {
       try {
         setLoading(true);
-        const params = {};
+        const params = { page, limit: pageSize };
         if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
         if (isAdmin && filterGame !== "all") params.game = filterGame;
         if (isAdmin && filterLeader !== "all") params.teamLeader = filterLeader;
 
-        const playersList = await fetchPlayers(params);
-        setPlayers(playersList);
+        const res = await fetchPlayersPaginated(params);
+        setPlayers(res.items);
+        setTotalItems(res.totalCount);
       } catch (err) {
         showError("Error", err.response?.data?.message || "Failed to load players");
       } finally {
@@ -77,15 +114,26 @@ export default function PlayersPage() {
       }
     };
     loadPlayers();
-  }, [isAdmin, debouncedSearch, filterGame, filterLeader]);
+  }, [isAdmin, debouncedSearch, filterGame, filterLeader, page, pageSize]);
 
   const activeLeader = isAdmin
     ? teamLeaders.find((l) => l._id === filterLeader)
     : null;
 
+  const filteredLeaderOptions = teamLeaders.filter((l) => {
+    const q = leaderSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      l.name?.toLowerCase().includes(q) ||
+      l.game?.name?.toLowerCase().includes(q)
+    );
+  });
+
   const handleToggleStatus = async (player) => {
+    if (togglingId) return;
     const nextStatus = player.isActive === false;
     try {
+      setTogglingId(player._id);
       const updated = await updatePlayer(player._id, { isActive: nextStatus });
       setPlayers((prev) => prev.map((p) => (p._id === player._id ? updated : p)));
       showSuccess(
@@ -94,22 +142,8 @@ export default function PlayersPage() {
       );
     } catch (err) {
       showError("Error", err.response?.data?.message || "Failed to update status");
-    }
-  };
-
-  const handleDelete = async (id) => {
-    const confirmed = await confirmAction({
-      title: "Delete Player?",
-      text: "This player will be permanently removed.",
-    });
-    if (!confirmed) return;
-
-    try {
-      await deletePlayer(id);
-      setPlayers((prev) => prev.filter((p) => p._id !== id));
-      showSuccess("Deleted!", "Player deleted successfully.");
-    } catch (err) {
-      showError("Error", err.response?.data?.message || "Failed to delete player");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -137,7 +171,7 @@ export default function PlayersPage() {
                 <span>Loading...</span>
               </>
             ) : (
-              `Showing ${players.length} Players`
+              `Showing ${totalItems} Players`
             )}
           </div>
           <button
@@ -159,7 +193,10 @@ export default function PlayersPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                resetPage();
+              }}
               placeholder="Search player, game, leader, region..."
               className="w-full pl-9 sm:pl-10 pr-3.5 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm focus:bg-white focus:border-[#0f3d8c] focus:outline-none"
             />
@@ -167,29 +204,119 @@ export default function PlayersPage() {
 
           {isAdmin && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex gap-2 sm:gap-3">
-              <div className="relative lg:w-64">
-                <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f3d8c] pointer-events-none" />
-                <select
-                  value={filterLeader}
-                  onChange={(e) => setFilterLeader(e.target.value)}
-                  className="w-full pl-8 sm:pl-9 pr-3 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+              {/* Custom Team Leader Dropdown */}
+              <div ref={leaderDropdownRef} className="relative lg:w-72">
+                <UserCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f3d8c] pointer-events-none z-10" />
+                <button
+                  type="button"
+                  onClick={() => setLeaderDropdownOpen((prev) => !prev)}
+                  className={`w-full pl-8 sm:pl-9 pr-8 py-2 sm:py-2.5 rounded-xl border text-left text-xs sm:text-sm font-semibold text-slate-800 transition cursor-pointer flex items-center ${
+                    leaderDropdownOpen
+                      ? "bg-white border-[#0f3d8c] ring-2 ring-[#0f3d8c]/15"
+                      : "bg-slate-50 border-slate-300 hover:bg-white"
+                  }`}
                 >
-                  <option value="all">All Team Leaders</option>
-                  {teamLeaders.map((l) => (
-                    <option key={l._id} value={l._id}>
-                      {l.name}
-                      {l.game?.name ? ` (${l.game.name})` : ""}
-                    </option>
-                  ))}
-                </select>
+                  <span className="truncate block">
+                    {activeLeader
+                      ? `${activeLeader.name}${activeLeader.game?.name ? ` (${activeLeader.game.name})` : ""}`
+                      : "All Team Leaders"}
+                  </span>
+                </button>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-200 ${
+                    leaderDropdownOpen ? "rotate-180 text-[#0f3d8c]" : ""
+                  }`}
+                />
+
+                {leaderDropdownOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 z-30 rounded-xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+                    <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={leaderSearch}
+                          onChange={(e) => setLeaderSearch(e.target.value)}
+                          placeholder="Search leader or game..."
+                          autoFocus
+                          className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0f3d8c]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterLeader("all");
+                          setLeaderDropdownOpen(false);
+                          setLeaderSearch("");
+                          resetPage();
+                        }}
+                        className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between cursor-pointer transition ${
+                          filterLeader === "all"
+                            ? "bg-[#0f3d8c] text-white"
+                            : "text-slate-800 hover:bg-blue-50"
+                        }`}
+                      >
+                        <span>All Team Leaders</span>
+                        {filterLeader === "all" && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      </button>
+
+                      {filteredLeaderOptions.length === 0 ? (
+                        <p className="px-3 py-3 text-xs text-slate-400 text-center">
+                          No matching team leader
+                        </p>
+                      ) : (
+                        filteredLeaderOptions.map((l) => {
+                          const isSelected = filterLeader === l._id;
+                          return (
+                            <button
+                              key={l._id}
+                              type="button"
+                              onClick={() => {
+                                setFilterLeader(l._id);
+                                setLeaderDropdownOpen(false);
+                                setLeaderSearch("");
+                                resetPage();
+                              }}
+                              className={`w-full px-3 py-2 text-left cursor-pointer transition flex items-center justify-between gap-2 ${
+                                isSelected
+                                  ? "bg-[#0f3d8c] text-white"
+                                  : "text-slate-800 hover:bg-blue-50/70"
+                              }`}
+                            >
+                              <span className="text-xs font-bold truncate">{l.name}</span>
+                              {l.game?.name && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                                    isSelected
+                                      ? "bg-white/20 text-white"
+                                      : "bg-blue-50 text-[#0f3d8c] border border-blue-200"
+                                  }`}
+                                >
+                                  {l.game.name}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="relative lg:w-56">
+              {/* Games Filter */}
+              <div className="relative lg:w-52">
                 <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0f3d8c] pointer-events-none" />
                 <select
                   value={filterGame}
-                  onChange={(e) => setFilterGame(e.target.value)}
-                  className="w-full pl-8 sm:pl-9 pr-3 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
+                  onChange={(e) => {
+                    setFilterGame(e.target.value);
+                    resetPage();
+                  }}
+                  className="w-full appearance-none pl-8 sm:pl-9 pr-8 py-2 sm:py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-[#0f3d8c] focus:outline-none cursor-pointer"
                 >
                   <option value="all">All Games</option>
                   {games.map((g) => (
@@ -198,6 +325,7 @@ export default function PlayersPage() {
                     </option>
                   ))}
                 </select>
+                <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           )}
@@ -219,13 +347,16 @@ export default function PlayersPage() {
                     <span>Loading...</span>
                   </>
                 ) : (
-                  `Total Members: ${players.length}`
+                  `Total Members: ${totalItems}`
                 )}
               </span>
             </div>
             <button
               type="button"
-              onClick={() => setFilterLeader("all")}
+              onClick={() => {
+                setFilterLeader("all");
+                resetPage();
+              }}
               className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
             >
               Clear Leader Filter
@@ -241,12 +372,12 @@ export default function PlayersPage() {
             <thead>
               <tr className="bg-[#0c2251] border-b border-blue-950 text-white uppercase tracking-wider text-[10px] sm:text-[11px]">
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">SR. NO.</th>
+                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">ACTIONS</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">PLAYER NAME</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">GAME</th>
                 {isAdmin && <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">TEAM LEADER</th>}
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">ADDED BY</th>
                 <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold whitespace-nowrap">ADDED ON</th>
-                <th className="py-2.5 px-2 sm:py-3.5 sm:px-4 font-bold text-right whitespace-nowrap">ACTIONS</th>
               </tr>
             </thead>
 
@@ -264,13 +395,42 @@ export default function PlayersPage() {
                   </td>
                 </tr>
               ) : (
-                paginatedPlayers.map((player, idx) => (
+                players.map((player, idx) => (
                   <tr
                     key={player._id}
                     className="hover:bg-slate-50/70 transition-colors"
                   >
                     <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-bold text-slate-700 whitespace-nowrap">
                       {startIndex + idx + 1}
+                    </td>
+                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1 sm:gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPlayer(player)}
+                          title="View Player"
+                          className="p-1.5 sm:p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0f3d8c] cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/players/edit/${player._id}`, { state: { player } })
+                          }
+                          title="Edit Player"
+                          className="p-1.5 sm:p-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+
+                        <StatusToggle
+                          checked={player.isActive !== false}
+                          disabled={togglingId === player._id}
+                          onChange={() => handleToggleStatus(player)}
+                        />
+                      </div>
                     </td>
                     <td className="py-2 px-2 sm:py-3.5 sm:px-4 font-bold text-xs sm:text-sm text-slate-900 whitespace-nowrap">
                       {player.name}
@@ -292,50 +452,6 @@ export default function PlayersPage() {
                         month: "short",
                         year: "numeric",
                       })}
-                    </td>
-                    <td className="py-2 px-2 sm:py-3.5 sm:px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1 sm:gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(player)}
-                          className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] font-bold cursor-pointer transition ${
-                            player.isActive !== false
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                              : "bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200"
-                          }`}
-                        >
-                          {player.isActive !== false ? "Active" : "Inactive"}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPlayer(player)}
-                          title="View Player"
-                          className="p-1.5 sm:p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0f3d8c] cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(`/players/edit/${player._id}`, { state: { player } })
-                          }
-                          title="Edit Player"
-                          className="p-1.5 sm:p-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(player._id)}
-                          title="Delete Player"
-                          className="p-1.5 sm:p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
                     </td>
                   </tr>
                 ))
